@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="de" data-v="klar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wirtschaftsfachwirt">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#f4f7f8">
+<title>Wirtschaftsfachwirt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruhig, ordentlich, motivierend – ein Lernkasten für die Prüfung
+   IDEA: Karteikasten mit 6 Fächern (Leitner-Prinzip)
+   PICTURE: Stufenleiste 1–6 als Kastenfächer, große Lernkarte beim Abfragen
+   COLOUR/TYPE: sechs wählbare Varianten, Figtree
+   LAYOUT: eine Spalte bis 820px, mobil zuerst, große Tippflächen */
+:root{--bg:#f4f7f8;--card:#fff;--ink:#14232b;--mute:#5b6d76;--line:#dbe4e7;--acc:#0f6e7e;--acc2:#e6f2f4;--on:#fff;--ok:#1f8a4c;--bad:#c8372d;--r:18px;color-scheme:light}
+[data-v=salbei]{--bg:#f1f5ee;--card:#fff;--ink:#1d261b;--mute:#5f6e5b;--line:#dce5d6;--acc:#4a7645;--acc2:#e9f1e6}
+[data-v=rose]{--bg:#fbf2f3;--card:#fff;--ink:#2b1a1e;--mute:#7a6066;--line:#efdcdf;--acc:#b0435f;--acc2:#f8e6eb}
+[data-v=sand]{--bg:#f6f0e6;--card:#fffdf8;--ink:#2a2318;--mute:#74675a;--line:#e7dccb;--acc:#a85f1a;--acc2:#f5e8d6}
+[data-v=lavendel]{--bg:#f3f2fa;--card:#fff;--ink:#1f1c33;--mute:#645f80;--line:#e0deef;--acc:#5547bd;--acc2:#ebe9fa}
+[data-v=nacht]{--bg:#10151a;--card:#1a2128;--ink:#e8eef2;--mute:#97a6b0;--line:#2b353e;--acc:#4fc0cf;--acc2:#1c3138;--on:#06252a;--ok:#4cc47f;--bad:#f06a5f;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:clip;min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input,select,textarea{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:820px;margin:0 auto;padding:18px 16px 90px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.top h1{font-size:clamp(24px,5vw,32px);line-height:1.1;margin:0;font-weight:800;letter-spacing:-.01em;flex:1;text-wrap:balance}
+.top .sub{display:block;font-size:14px;font-weight:500;color:var(--mute);letter-spacing:0;margin-top:2px}
+.ib{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;cursor:pointer;flex:none}
+.ib svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn{min-height:44px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.p{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.btn.d{color:var(--bad)}
+.btn.big{min-height:54px;font-size:17px;padding:12px 22px}
+.btn:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pill{font-size:13px;font-weight:600;color:var(--mute);background:var(--card);border:1px solid var(--line);border-radius:99px;padding:5px 11px;white-space:nowrap;cursor:pointer}
+.pill.ok{color:var(--ok)}.pill.err{color:var(--bad)}
+.hero{background:var(--acc);color:var(--on);border-radius:var(--r);padding:20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.hero .n{font-size:52px;font-weight:800;line-height:1}
+.hero .t{flex:1;min-width:150px;font-weight:600}
+.hero .t small{display:block;font-weight:500;opacity:.85;font-size:14px}
+.hero .btn{background:var(--on);color:var(--acc);border-color:transparent}
+[data-v=nacht] .hero .btn{background:#06252a;color:var(--acc)}
+.h2{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}
+.h2 h2{font-size:19px;margin:0;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px}
+.fach{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:12px;transition:transform .15s}
+.fach:hover{transform:translateY(-2px)}
+.fach .kopf{display:flex;gap:12px;align-items:center}
+.ico{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-weight:800;color:#fff;flex:none;font-size:16px}
+.fach b{font-size:17px;line-height:1.25;display:block}
+.fach .meta{font-size:14px;color:var(--mute)}
+.mini{display:flex;gap:3px;height:8px}
+.mini i{flex:1;border-radius:3px;background:var(--line)}
+.due{font-weight:700;color:var(--acc)}
+.leer{background:var(--card);border:1px dashed var(--line);border-radius:var(--r);padding:28px;text-align:center;color:var(--mute)}
+.hint{background:var(--acc2);border-radius:14px;padding:12px 14px;font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.hint span{flex:1;min-width:180px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+</style>
+<style>
+.stufen{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:22px}
+.st{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 6px 10px;text-align:center;cursor:pointer;position:relative;overflow:hidden}
+.st .k{font-size:12px;color:var(--mute);font-weight:600}
+.st .z{font-size:28px;font-weight:800;line-height:1.1;margin:2px 0}
+.st .iv{font-size:12px;color:var(--mute);white-space:nowrap}
+.st .f{position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--acc)}
+.st .df{font-size:11px;font-weight:700;color:var(--acc);min-height:15px}
+@media(max-width:560px){.stufen{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.kacheln{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin-bottom:22px}
+.kachel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;cursor:pointer;text-align:left;display:flex;gap:14px;align-items:center}
+.kachel svg{width:28px;height:28px;stroke:var(--acc);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.kachel b{display:block;font-size:17px}.kachel span{font-size:14px;color:var(--mute)}
+.liste{display:flex;flex-direction:column;gap:8px}
+.li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer;text-align:left;display:flex;gap:12px;align-items:center;width:100%}
+.li{padding:0;gap:0}.lib{flex:1;display:flex;gap:12px;align-items:center;background:none;border:0;padding:12px 6px 12px 14px;text-align:left;cursor:pointer;border-radius:14px}
+.dots{width:44px;min-height:52px;align-self:stretch;background:none;border:0;border-left:1px solid var(--line);cursor:pointer;display:grid;place-items:center;color:var(--mute);flex:none;border-radius:0 14px 14px 0}.dots svg{width:22px;height:22px;stroke:currentColor}
+.menue{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}.menue button{display:flex;gap:12px;align-items:center;min-height:52px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;text-align:left}.menue svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.menue .rot{color:var(--bad)}
+.li .q{flex:1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:500}
+.li .m{font-size:12px;color:var(--mute);text-align:right;white-space:nowrap}
+.badge{display:inline-grid;place-items:center;min-width:28px;height:28px;border-radius:8px;background:var(--acc2);color:var(--acc);font-weight:800;font-size:14px;flex:none}
+.such{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:10px 14px;font-size:16px;margin-bottom:12px}
+</style>
+<style>
+.lern{display:flex;flex-direction:column;gap:14px;min-height:calc(100vh - 140px)}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);transition:width .3s}
+.info{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);font-weight:600;gap:10px;flex-wrap:wrap}
+.karte{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:26px 22px;flex:1;min-height:300px;display:flex;flex-direction:column;gap:16px;cursor:pointer;box-shadow:0 10px 30px -18px rgba(0,0,0,.35)}
+.karte .lab{font-size:13px;font-weight:700;color:var(--acc)}
+.karte .txt{font-size:clamp(19px,4.4vw,24px);font-weight:600;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere}
+.karte .ant{border-top:2px dashed var(--line);padding-top:16px;animation:auf .25s ease}
+.karte .ant .txt{font-size:clamp(17px,3.8vw,20px);font-weight:500}
+.karte .tipp{margin-top:auto;color:var(--mute);font-size:14px;text-align:center}
+@keyframes auf{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.antw{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.antw .btn{min-height:60px;font-size:18px}
+.btn.f{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn.r{background:var(--ok);border-color:var(--ok);color:#fff}
+.frei{font-size:12px;font-weight:700;background:var(--acc2);color:var(--acc);border-radius:99px;padding:3px 10px}
+.ende{text-align:center;padding:30px 10px}
+.ende .gross{font-size:64px;font-weight:800;color:var(--acc);line-height:1}
+</style>
+<style>
+.mod{position:fixed;inset:0;background:rgba(10,16,20,.45);display:flex;align-items:flex-end;justify-content:center;z-index:50;padding:0}
+.box{background:var(--bg);width:100%;max-width:620px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));animation:auf .2s ease}
+@media(min-width:700px){.mod{align-items:center}.box{border-radius:22px}}
+.box h3{margin:0 0 14px;font-size:20px}
+.fld{display:block;margin-bottom:14px}
+.fld>span{display:block;font-size:14px;font-weight:600;color:var(--mute);margin-bottom:5px}
+.fld input,.fld select,.fld textarea{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:10px 12px;font-size:16px}
+.fld textarea{min-height:110px;resize:vertical}
+.akt{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
+.akt .l{margin-right:auto}
+.farben{display:flex;gap:8px;flex-wrap:wrap}
+.farben button{width:40px;height:40px;border-radius:50%;border:3px solid transparent;cursor:pointer}
+.farben button.on{border-color:var(--ink)}
+.varis{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px}
+.vari{border:2px solid var(--line);border-radius:14px;padding:10px;cursor:pointer;text-align:left;background:var(--card)}
+.vari.on{border-color:var(--acc)}
+.vari .sw{display:flex;height:34px;border-radius:8px;overflow:hidden;margin-bottom:8px}
+.vari .sw i{flex:1}
+.sek{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:16px}
+.sek h2{margin:0 0 4px;font-size:18px}
+.sek p{margin:0 0 14px;color:var(--mute);font-size:14px}
+.ivs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+@media(max-width:560px){.ivs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.ivs label{font-size:13px;font-weight:600;color:var(--mute);text-align:center}
+.ivs input{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);text-align:center;font-size:18px;font-weight:700;margin-top:4px}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:12px;font-weight:600;z-index:60;max-width:90vw;animation:auf .2s}
+code{background:var(--acc2);padding:1px 5px;border-radius:5px;font-size:14px;overflow-wrap:anywhere}
+pre{background:var(--acc2);padding:12px;border-radius:10px;font-size:13px;overflow-x:auto;margin:6px 0 12px}
+</style>
+<div class="wrap" id="app"><p style="color:var(--mute)">Wird geladen …</p></div>
+<input type="file" id="datei" accept=".json,.csv,.txt,.tsv,application/json,text/plain,text/csv" hidden>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^- /gm,'• ');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const heute=()=>ymd(new Date());
+const plusTage=n=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+Number(n||0));return ymd(d)};
+const datDE=s=>{const[y,m,d]=s.split('-');return d+'.'+m+'.'};
+const lebt=x=>!x.geloescht;
+const mischen=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const KEY='wfw-daten',SKEY='wfw-sync';
+const FARBEN=['#0f6e7e','#4a7645','#b0435f','#a85f1a','#5547bd','#2f5fa8','#8a5a44','#c0392b','#2d8c7a','#6b6f7a'];
+const VARIANTEN=[['klar','Klar','#f4f7f8','#0f6e7e','#e6f2f4'],['salbei','Salbei','#f1f5ee','#4a7645','#e9f1e6'],['rose','Rosé','#fbf2f3','#b0435f','#f8e6eb'],['sand','Sand','#f6f0e6','#a85f1a','#f5e8d6'],['lavendel','Lavendel','#f3f2fa','#5547bd','#ebe9fa'],['nacht','Nacht','#10151a','#4fc0cf','#1a2128']];
+const ICON={zahn:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+zurueck:'<svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>',
+stift:'<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+x:'<svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>',
+stapel:'<svg viewBox="0 0 24 24"><rect x="3" y="7" width="15" height="13" rx="2"/><path d="M7 4h12a2 2 0 0 1 2 2v11"/></svg>',
+plus:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+imp:'<svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>',
+mix:'<svg viewBox="0 0 24 24"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>',
+dots:'<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="19" r="1.6" fill="currentColor"/></svg>',
+undo:'<svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>'};
+
+/* ---------- Daten ---------- */
+function leer(){return{version:1,faecher:[],karten:[],einst:{intervalle:[0,3,7,14,30,90],variante:'klar',geaendert:0}}}
+function norm(x){const d=leer();d.faecher=Array.isArray(x.faecher)?x.faecher:[];d.karten=Array.isArray(x.karten)?x.karten:[];if(x.einst){d.einst={...d.einst,...x.einst};if(!Array.isArray(d.einst.intervalle)||d.einst.intervalle.length!==6)d.einst.intervalle=[0,3,7,14,30,90]}d.demo=!!x.demo;return d}
+function laden(){try{const x=JSON.parse(ls.get(KEY));if(x&&x.faecher)return norm(x)}catch(e){}return leer()}
+let D=laden();
+let S={};try{S=JSON.parse(ls.get(SKEY)||'{}')||{}}catch(e){S={}}
+const faecher=()=>D.faecher.filter(lebt);
+const karten=fid=>D.karten.filter(k=>lebt(k)&&(!fid||k.fachId===fid));
+const faellig=k=>k.faellig<=heute();
+const fach=id=>D.faecher.find(f=>f.id===id);
+const ivText=n=>n==0?'sofort':n==1?'jeden Tag':'alle '+n+' Tage';
+function speichern(sofort){ls.set(KEY,JSON.stringify(D));planeSync(sofort)}
+function aendern(o){o.geaendert=Date.now();speichern()}
+
+/* ---------- GitHub-Sicherung ---------- */
+const GH='https://api.github.com';
+const enc64=s=>{const b=new TextEncoder().encode(s);let r='';for(let i=0;i<b.length;i+=0x8000)r+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(r)};
+const dec64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const ghUrl=()=>`${GH}/repos/${encodeURIComponent(S.user)}/${encodeURIComponent(S.repo)}/contents/daten.json`;
+const hdr=()=>({Authorization:'Bearer '+S.token,Accept:'application/vnd.github+json'});
+let syncStatus=S.token?'':'aus',syncZeit='',busy=false,nochmal=false,timer=null;
+async function ghHolen(){
+  const r=await fetch(ghUrl()+'?t='+Date.now(),{headers:hdr(),cache:'no-store'});
+  if(r.status===404)return{sha:null,daten:null};
+  if(!r.ok)throw new Error('GitHub antwortet '+r.status);
+  const j=await r.json();let b=j.content;
+  if(!b){const r2=await fetch(j.git_url,{headers:hdr()});b=(await r2.json()).content}
+  return{sha:j.sha,daten:norm(JSON.parse(dec64(b)))}}
+async function ghSchreiben(daten,sha){
+  const body={message:'Sicherung '+new Date().toLocaleString('de-DE'),content:enc64(JSON.stringify(daten))};if(sha)body.sha=sha;
+  const r=await fetch(ghUrl(),{method:'PUT',headers:{...hdr(),'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(r.status===409||r.status===422)return false;
+  if(!r.ok)throw new Error('GitHub antwortet '+r.status);return true}
+function zusammen(a,b){
+  const m=(x,y)=>{const map=new Map();for(const i of x)map.set(i.id,i);for(const i of y){const o=map.get(i.id);if(!o||(i.geaendert||0)>(o.geaendert||0))map.set(i.id,i)}return[...map.values()]};
+  return{version:1,faecher:m(a.faecher,b.faecher),karten:m(a.karten,b.karten),einst:(b.einst.geaendert||0)>(a.einst.geaendert||0)?b.einst:a.einst,demo:a.demo&&b.demo}}
+function planeSync(sofort){if(!S.token)return;clearTimeout(timer);timer=setTimeout(sync,sofort?0:1500)}
+async function sync(){
+  if(!S.token||!S.user||!S.repo){syncStatus='aus';zeigeStatus();return}
+  if(busy){nochmal=true;return}busy=true;syncStatus='laeuft';zeigeStatus();
+  try{
+    for(let v=0;v<4;v++){
+      const{sha,daten}=await ghHolen();
+      const vorher=JSON.stringify(D);
+      if(daten)D=D.demo?daten:zusammen(D,daten);
+      D.demo=false;
+      ls.set(KEY,JSON.stringify(D));
+      if(daten&&JSON.stringify(daten)===JSON.stringify(D)){break}
+      if(await ghSchreiben(D,sha))break;
+    }
+    syncStatus='ok';syncZeit=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+    if(V.v!=='lernen')render();
+  }catch(e){syncStatus='fehler';S.fehler=String(e.message||e)}
+  busy=false;zeigeStatus();if(nochmal){nochmal=false;sync()}}
+function statusHtml(){
+  if(syncStatus==='aus')return'<button class="pill" data-a="einst">Nur auf diesem Gerät</button>';
+  if(syncStatus==='laeuft')return'<button class="pill">Sichert …</button>';
+  if(syncStatus==='fehler')return'<button class="pill err" data-a="einst">Sicherung fehlgeschlagen</button>';
+  if(syncStatus==='ok')return`<button class="pill ok" data-a="sync">✓ Gesichert ${syncZeit}</button>`;
+  return'<button class="pill">Verbinde …</button>'}
+function zeigeStatus(){const e=$('#status');if(e)e.innerHTML=statusHtml()}
+
+/* ---------- Ansichten ---------- */
+let V={v:'start'};let L=null;
+const app=$('#app');
+function geh(v){V=v;render();window.scrollTo(0,0)}
+function render(){
+  document.documentElement.dataset.v=D.einst.variante||'klar';
+  const bg=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  document.querySelector('meta[name=theme-color]').content=bg||'#f4f7f8';
+  if(V.v==='fach'&&!fach(V.id))V={v:'start'};
+  app.innerHTML=({start,fach:fachAnsicht,liste,lernen,einst})[V.v]()}
+
+function miniBar(ks){const c=[0,0,0,0,0,0];ks.forEach(k=>c[(k.stufe||1)-1]++);const n=ks.length||1;
+  return'<div class="mini" aria-hidden="true">'+c.map((x,i)=>`<i style="flex:${Math.max(x/n,.04)};background:${x?`color-mix(in srgb,var(--acc) ${30+i*14}%,var(--line))`:'var(--line)'}"></i>`).join('')+'</div>'}
+
+function start(){
+  const fs=faecher();const alle=karten();const due=alle.filter(faellig).length;
+  return`<div class="top"><h1>Wirtschaftsfachwirt<span class="sub">${fs.length} Fächer · ${alle.length} Karten</span></h1><span id="status">${statusHtml()}</span><button class="ib" data-a="einst" aria-label="Einstellungen">${ICON.zahn}</button></div>
+  ${D.demo?`<div class="hint"><span>Das sind <b>Beispielkarten</b>, damit du dich umschauen kannst.</span><button class="btn" data-a="demoweg">Beispiele löschen</button></div>`:''}
+  <div class="hero"><div class="n">${due}</div><div class="t">${due==1?'Karte':'Karten'} heute fällig<small>${due?'über alle Fächer verteilt':'Alles erledigt – stark!'}</small></div>${due?'<button class="btn big" data-a="lernalle">Alles lernen</button>':''}</div>
+  <div class="h2"><h2>Fächer</h2><div class="row"><button class="btn" data-a="import">${ICON.imp.replace('<svg','<svg width="18" height="18" stroke="currentColor" fill="none" stroke-width="2"')} Import</button><button class="btn p" data-a="neufach">+ Fach</button></div></div>
+  ${fs.length?`<div class="grid">${fs.map(f=>{const ks=karten(f.id);const d=ks.filter(faellig).length;
+    return`<button class="fach" data-a="fach" data-id="${esc(f.id)}"><div class="kopf"><span class="ico" style="background:${esc(f.farbe||FARBEN[0])}">${esc(kuerzel(f.name))}</span><span><b>${esc(f.name)}</b><span class="meta">${ks.length} ${ks.length==1?'Karte':'Karten'}</span></span></div>${miniBar(ks)}<span class="meta">${d?`<span class="due">${d} heute fällig</span>`:'nichts fällig'}</span></button>`}).join('')}</div>`
+  :'<div class="leer">Noch keine Fächer. Lege dein erstes Fach mit „+ Fach“ an.</div>'}`}
+const kuerzel=n=>(n.match(/\b\p{L}/gu)||['?']).slice(0,2).join('').toUpperCase();
+
+function fachAnsicht(){
+  const f=fach(V.id);const ks=karten(f.id);const due=ks.filter(faellig);const iv=D.einst.intervalle;
+  const c=[0,0,0,0,0,0],cd=[0,0,0,0,0,0];ks.forEach(k=>{c[k.stufe-1]++;if(faellig(k))cd[k.stufe-1]++});const max=Math.max(1,...c);
+  return`<div class="top"><button class="ib" data-a="start" aria-label="Zurück">${ICON.zurueck}</button><h1>${esc(f.name)}<span class="sub">${ks.length} ${ks.length==1?'Karte':'Karten'}</span></h1><button class="ib" data-a="fachedit" aria-label="Fach bearbeiten">${ICON.stift}</button></div>
+  <div class="hero"><div class="n">${due.length}</div><div class="t">heute fällig<small>${due.length?'Falsch → zurück in Stufe 1, richtig → eine Stufe höher':'Für heute ist alles gelernt.'}</small></div>${due.length?'<button class="btn big" data-a="lernfach">Lernen starten</button>':''}</div>
+  <div class="h2"><h2>Stufen</h2></div>
+  <div class="stufen">${c.map((n,i)=>`<button class="st" data-a="stufe" data-s="${i+1}"><div class="k">Stufe ${i+1}</div><div class="z">${n}</div><div class="iv">${ivText(iv[i])}</div><div class="df">${cd[i]?cd[i]+' fällig':''}</div><i class="f" style="width:${n/max*100}%"></i></button>`).join('')}</div>
+  <div class="kacheln">
+   <button class="kachel" data-a="alle">${ICON.stapel}<div><b>Alle Karten</b><span>Ansehen, bearbeiten und üben – ändert keine Stufen</span></div></button>
+   <button class="kachel" data-a="neukarte">${ICON.plus}<div><b>Karte anlegen</b><span>Frage und Antwort selbst eintippen</span></div></button>
+   <button class="kachel" data-a="import">${ICON.imp}<div><b>Karten importieren</b><span>Datei wählen – Karten landen direkt in diesem Fach in Stufe 1</span></div></button>
+  </div>`}
+
+function liste(){
+  const f=fach(V.id);let ks=karten(f.id);if(V.s)ks=ks.filter(k=>k.stufe==V.s);
+  const q=(V.q||'').toLowerCase();const gefiltert=q?ks.filter(k=>(k.frage+' '+k.antwort).toLowerCase().includes(q)):ks;
+  const titel=V.s?'Stufe '+V.s:'Alle Karten';
+  return`<div class="top"><button class="ib" data-a="fach" data-id="${esc(f.id)}" aria-label="Zurück">${ICON.zurueck}</button><h1>${titel}<span class="sub">${esc(f.name)} · ${ks.length} ${ks.length==1?'Karte':'Karten'}</span></h1></div>
+  <div class="row" style="margin-bottom:14px"><button class="btn p" data-a="frei" ${ks.length?'':'disabled'}>${ICON.mix.replace('<svg','<svg width="18" height="18" stroke="currentColor" fill="none" stroke-width="2"')} ${V.s?'Diese Stufe lernen':'Alle üben (ohne Stufen)'}</button><button class="btn" data-a="neukarte">+ Karte</button></div>
+  <input class="such" id="such" type="search" placeholder="Karten durchsuchen …" value="${esc(V.q||'')}">
+  <div class="liste" id="trefferliste">${listeHtml(gefiltert)}</div>`}
+function listeHtml(ks){if(!ks.length)return'<div class="leer">Keine Karten gefunden.</div>';
+  return sortiert(ks).map(k=>`<div class="li"><button class="lib" data-a="ansehen" data-id="${esc(k.id)}"><span class="badge">${k.stufe}</span><span class="q">${esc(k.frage)}</span><span class="m">${faellig(k)?'<b class="due">fällig</b>':'ab '+datDE(k.faellig)}</span></button><button class="dots" data-a="menue" data-id="${esc(k.id)}" aria-label="Mehr Optionen">${ICON.dots}</button></div>`).join('')}
+const sortiert=ks=>ks.slice().sort((a,b)=>a.stufe-b.stufe||a.faellig.localeCompare(b.faellig));
+function listeAktuell(){let ks=karten(V.id);if(V.s)ks=ks.filter(k=>k.stufe==V.s);const q=(V.q||'').toLowerCase();return sortiert(q?ks.filter(k=>(k.frage+' '+k.antwort).toLowerCase().includes(q)):ks)}
+function kartenMenue(k){modal(`<h3 style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(k.frage)}</h3><p style="color:var(--mute);margin-top:-6px">Stufe ${k.stufe} · ${faellig(k)?'heute fällig':'fällig ab '+datDE(k.faellig)}</p>
+  <div class="menue"><button data-m="lernen">${ICON.stapel}Lernansicht öffnen</button><button data-m="edit">${ICON.stift}Bearbeiten</button>${k.stufe>1?`<button data-m="reset">${ICON.undo}Zurück auf Stufe 1</button>`:''}<button data-m="del" class="rot">${ICON.x}Löschen</button></div>
+  <div class="akt"><button class="btn" data-zu>Schließen</button></div>`,(m,zu)=>m.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{zu();const a=b.dataset.m;
+  if(a==='lernen')ansehen(k.id);else if(a==='edit')karteDialog(k);
+  else if(a==='reset'){k.stufe=1;k.faellig=heute();aendern(k);toast('Karte ist wieder in Stufe 1');render()}
+  else frage('Diese Karte löschen?','Löschen',()=>{k.geloescht=true;aendern(k);render()})}))}
+function ansehen(id){const ks=listeAktuell();const i=Math.max(0,ks.findIndex(k=>k.id===id));starteLernen(ks.slice(i).concat(ks.slice(0,i)).map(k=>k.id),V.s?'stufe':'frei',{...V},true)}
+
+/* ---------- Lernen ---------- */
+function starteLernen(ids,modus,zurueck,reihenfolge){
+  if(!ids.length){toast('Keine Karten zum Lernen');return}
+  L={stufe:V.s,ids:reihenfolge?ids.slice():mischen(ids.slice()),i:0,modus,zurueck,richtig:0,falsch:0,fehler:new Set(),auf:false,hist:[],gesamt:ids.length};geh({v:'lernen'})}
+function lernen(){
+  if(!L)return start();
+  const fertig=L.i>=L.ids.length;
+  const top=`<div class="top"><button class="ib" data-a="lernende" aria-label="Beenden">${ICON.x}</button><h1 style="font-size:20px">${L.modus==='frei'?'Alle Karten üben':L.modus==='stufe'?'Stufe '+L.stufe+' lernen':'Heute fällig'}<span class="sub">${L.modus==='frei'?'Nur Übung – Stufen bleiben unverändert':'Richtig → Stufe hoch · Falsch → Stufe 1'}</span></h1>${L.hist.length?`<button class="ib" data-a="undo" aria-label="Letzte Antwort zurücknehmen">${ICON.undo}</button>`:''}</div>`;
+  if(fertig){const q=L.richtig+L.falsch?Math.round(L.richtig/(L.richtig+L.falsch)*100):0;
+    return top+`<div class="ende"><div class="gross">${q}%</div><h2>Runde geschafft!</h2><p style="color:var(--mute)">${L.richtig} richtig · ${L.falsch} falsch${L.falsch&&L.modus!=='frei'?' · falsche Karten liegen wieder in Stufe 1':''}</p><button class="btn p big" data-a="lernende">Fertig</button></div>`}
+  const k=D.karten.find(x=>x.id===L.ids[L.i]);if(!k){L.i++;return lernen()}
+  const f=fach(k.fachId);const offen=L.ids.length-L.i;
+  return top+`<div class="lern"><div class="bar"><i style="width:${Math.min(100,L.i/Math.max(1,L.gesamt)*100)}%"></i></div>
+   <div class="info"><span>${esc(f?f.name:'')} · Stufe ${k.stufe}</span><span>${offen} offen${L.modus==='frei'?' <span class="frei">Übung</span>':''}</span></div>
+   <div class="karte" data-a="aufdecken" role="button" tabindex="0"><div class="lab">Frage</div><div class="txt">${fmt(k.frage)}</div>
+   ${L.auf?`<div class="ant"><div class="lab">Antwort</div><div class="txt">${fmt(k.antwort)}</div></div>`:'<div class="tipp">Tippen, um die Antwort zu sehen</div>'}</div>
+   ${L.auf?`<div class="antw"><button class="btn f" data-a="falsch">✗ Falsch</button><button class="btn r" data-a="richtig">✓ Richtig</button></div>`:`<button class="btn p big" data-a="aufdecken">Antwort zeigen</button>`}</div>`}
+function antworten(ok){
+  const k=D.karten.find(x=>x.id===L.ids[L.i]);if(!k||!L.auf)return;
+  L.hist.push({k:JSON.parse(JSON.stringify(k)),ids:L.ids.slice(),i:L.i,r:L.richtig,f:L.falsch,fe:[...L.fehler]});
+  if(ok){L.richtig++;if(L.modus!=='frei'){k.stufe=Math.min(6,(k.stufe||1)+1);k.faellig=plusTage(D.einst.intervalle[k.stufe-1]);aendern(k)}}
+  else{L.falsch++;L.fehler.add(k.id);if(L.modus!=='frei'){k.stufe=1;k.faellig=heute();aendern(k)}}
+  L.i++;L.auf=false;render()}
+function rueckgaengig(){const h=L.hist.pop();if(!h)return;const idx=D.karten.findIndex(x=>x.id===h.k.id);
+  if(idx>-1){D.karten[idx]=h.k;aendern(D.karten[idx])}L.ids=h.ids;L.i=h.i;L.richtig=h.r;L.falsch=h.f;L.fehler=new Set(h.fe);L.auf=true;render()}
+
+/* ---------- Einstellungen ---------- */
+function einst(){const iv=D.einst.intervalle;
+  return`<div class="top"><button class="ib" data-a="start" aria-label="Zurück">${ICON.zurueck}</button><h1>Einstellungen</h1></div>
+  <div class="sek"><h2>Farbvariante</h2><p>Gilt auf diesem und allen verbundenen Geräten.</p><div class="varis">${VARIANTEN.map(([id,n,a,b,c])=>`<button class="vari ${D.einst.variante===id?'on':''}" data-a="vari" data-id="${id}"><div class="sw"><i style="background:${a}"></i><i style="background:${b}"></i><i style="background:${c}"></i></div><b>${n}</b></button>`).join('')}</div></div>
+  <div class="sek"><h2>Abfrage-Rhythmus</h2><p>Nach wie vielen Tagen eine Karte in der jeweiligen Stufe wieder fällig wird (0 = sofort).</p>
+   <div class="ivs">${iv.map((n,i)=>`<label>Stufe ${i+1}<input type="number" inputmode="numeric" min="0" max="999" data-iv="${i}" value="${n}"></label>`).join('')}</div>
+   <div class="akt"><button class="btn" data-a="ivstd">Standard</button><button class="btn p" data-a="ivsave">Rhythmus speichern</button></div></div>
+  <div class="sek"><h2>Datensicherung über GitHub</h2><p>Wie bei Formkurve: Die Karten liegen als <code>daten.json</code> in einem privaten Repo und gleichen sich zwischen iPhone, iPad und PC automatisch ab. Der Schlüssel bleibt nur auf diesem Gerät.</p>
+   <label class="fld"><span>GitHub-Benutzername</span><input id="ghu" value="${esc(S.user||'jujuan912')}" autocapitalize="off" autocomplete="off"></label>
+   <label class="fld"><span>Daten-Repo (privat)</span><input id="ghr" value="${esc(S.repo||'wirtschaftsfachwirt-daten')}" autocapitalize="off" autocomplete="off"></label>
+   <label class="fld"><span>Zugriffsschlüssel (Fine-grained Token, „Contents: Read and write“ nur für das Daten-Repo)</span><input id="ght" type="password" value="${esc(S.token||'')}" autocomplete="off" placeholder="github_pat_…"></label>
+   ${syncStatus==='fehler'?`<p style="color:var(--bad)">${esc(S.fehler||'')}</p>`:''}
+   <div class="akt">${S.token?'<button class="btn d l" data-a="ghaus">Trennen</button>':''}<button class="btn p" data-a="ghsave">Speichern & jetzt sichern</button></div></div>
+  <div class="sek"><h2>Daten</h2><p>Komplettes Backup als Datei – zum Aufheben oder für ein anderes Gerät.</p>
+   <div class="row"><button class="btn" data-a="export">Backup herunterladen</button><button class="btn" data-a="backupimp">Backup einspielen</button>${D.demo?'<button class="btn d" data-a="demoweg">Beispiele löschen</button>':''}</div></div>
+  <div class="sek"><h2>Importformat für Karten</h2><p>So muss eine Datei aussehen, die du (oder Claude) zum Importieren baust:</p>
+   <b style="font-size:14px">JSON</b><pre>{ "fach": "Rechnungswesen",
+  "karten": [
+    { "frage": "Was ist der Deckungsbeitrag?",
+      "antwort": "Umsatz minus variable Kosten" }
+  ] }</pre>
+   <b style="font-size:14px">CSV / TXT</b> – eine Karte pro Zeile, Frage und Antwort mit Semikolon getrennt:<pre>Frage;Antwort
+Was ist der Deckungsbeitrag?;Umsatz minus variable Kosten</pre>
+   <p style="margin:0">In Antworten machen <code>**fett**</code> und Zeilen mit <code>- </code> am Anfang eine Aufzählung.</p></div>`}
+
+/* ---------- Dialoge ---------- */
+function modal(html,init){const m=document.createElement('div');m.className='mod';m.innerHTML=`<div class="box" role="dialog" aria-modal="true">${html}</div>`;
+  const zu=()=>{m.remove();document.removeEventListener('keydown',esck)};const esck=e=>{if(e.key==='Escape')zu()};document.addEventListener('keydown',esck);
+  m.addEventListener('click',e=>{if(e.target===m||e.target.closest('[data-zu]'))zu()});document.body.appendChild(m);init&&init(m,zu);
+  const fi=m.querySelector('input,textarea');if(fi&&matchMedia('(hover:hover)').matches)fi.focus();return zu}
+function frage(text,ja,cb){modal(`<h3>${esc(text)}</h3><div class="akt"><button class="btn" data-zu>Abbrechen</button><button class="btn p" id="ja">${esc(ja)}</button></div>`,(m,zu)=>m.querySelector('#ja').onclick=()=>{zu();cb()})}
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2600)}
+function fachDialog(f){let farbe=f?f.farbe:FARBEN[faecher().length%FARBEN.length];
+  modal(`<h3>${f?'Fach bearbeiten':'Neues Fach'}</h3><label class="fld"><span>Name</span><input id="fn" value="${esc(f?f.name:'')}" placeholder="z. B. Unternehmensführung"></label>
+   <div class="fld"><span>Farbe</span><div class="farben">${FARBEN.map(c=>`<button type="button" data-c="${c}" style="background:${c}" class="${c===farbe?'on':''}" aria-label="Farbe ${c}"></button>`).join('')}</div></div>
+   <div class="akt">${f?'<button class="btn d l" id="del">Fach löschen</button>':''}<button class="btn" data-zu>Abbrechen</button><button class="btn p" id="ok">Speichern</button></div>`,(m,zu)=>{
+   m.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{farbe=b.dataset.c;m.querySelectorAll('[data-c]').forEach(x=>x.classList.toggle('on',x===b))});
+   const ok=()=>{const n=m.querySelector('#fn').value.trim();if(!n){toast('Bitte einen Namen eingeben');return}
+     if(f){f.name=n;f.farbe=farbe;aendern(f)}else{const nf={id:uid(),name:n,farbe,geaendert:Date.now()};D.faecher.push(nf);speichern()}zu();render()};
+   m.querySelector('#ok').onclick=ok;m.querySelector('#fn').onkeydown=e=>{if(e.key==='Enter')ok()};
+   if(f)m.querySelector('#del').onclick=()=>{zu();const n=karten(f.id).length;frage(`„${f.name}“ mit ${n} Karten wirklich löschen?`,'Löschen',()=>{const t=Date.now();f.geloescht=true;f.geaendert=t;D.karten.forEach(k=>{if(k.fachId===f.id&&!k.geloescht){k.geloescht=true;k.geaendert=t}});speichern();geh({v:'start'})})}})}
+function karteDialog(k,fid){const fs=faecher();const iv=D.einst.intervalle;
+  modal(`<h3>${k?'Karte bearbeiten':'Neue Karte'}</h3>
+   <label class="fld"><span>Frage (Vorderseite)</span><textarea id="kq">${esc(k?k.frage:'')}</textarea></label>
+   <label class="fld"><span>Antwort (Rückseite)</span><textarea id="ka">${esc(k?k.antwort:'')}</textarea></label>
+   ${k?`<div class="row"><label class="fld" style="flex:2"><span>Fach</span><select id="kf">${fs.map(f=>`<option value="${esc(f.id)}" ${f.id===(k?k.fachId:fid)?'selected':''}>${esc(f.name)}</option>`).join('')}</select></label>
+   <label class="fld" style="flex:1"><span>Stufe</span><select id="ks">${[1,2,3,4,5,6].map(s=>`<option ${s===(k?k.stufe:1)?'selected':''}>${s}</option>`).join('')}</select></label></div>`:`<p style="color:var(--mute);font-size:14px;margin:-4px 0 12px">Kommt in „${esc((fach(fid)||{}).name||'')}“ · Stufe 1</p>`}
+   <div class="akt">${k?'<button class="btn d l" id="del">Löschen</button>':''}<button class="btn" data-zu>Abbrechen</button>${k?'':'<button class="btn" id="weiter">Speichern + nächste</button>'}<button class="btn p" id="ok">Speichern</button></div>`,(m,zu)=>{
+   const sichern=()=>{const frage=m.querySelector('#kq').value.trim(),antwort=m.querySelector('#ka').value.trim();if(!frage||!antwort){toast('Frage und Antwort ausfüllen');return false}
+     const stufe=k?+m.querySelector('#ks').value:1,fachId=k?m.querySelector('#kf').value:fid;
+     if(k){if(stufe!==k.stufe)k.faellig=stufe===1?heute():plusTage(iv[stufe-1]);Object.assign(k,{frage,antwort,stufe,fachId});aendern(k)}
+     else{D.karten.push({id:uid(),fachId,frage,antwort,stufe,faellig:stufe===1?heute():plusTage(iv[stufe-1]),geaendert:Date.now()});speichern()}return true};
+   m.querySelector('#ok').onclick=()=>{if(sichern()){zu();render()}};
+   const w=m.querySelector('#weiter');if(w)w.onclick=()=>{if(sichern()){m.querySelector('#kq').value='';m.querySelector('#ka').value='';m.querySelector('#kq').focus();toast('Karte gespeichert');render()}};
+   if(k)m.querySelector('#del').onclick=()=>{zu();frage('Diese Karte löschen?','Löschen',()=>{k.geloescht=true;aendern(k);render()})}})}
+
+/* ---------- Import ---------- */
+function csvLesen(t){
+  const erste=t.split(/\r?\n/)[0];const d=erste.includes('\t')?'\t':erste.includes(';')?';':',';
+  const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"'&&f==='')q=true;else if(c===d){row.push(f);f=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=c}
+  row.push(f);rows.push(row);
+  const out=rows.filter(r=>r.length>=2&&r[0].trim()&&r.slice(1).join(d).trim()).map(r=>({frage:r[0].trim(),antwort:r.slice(1).join(d===','?', ':d).trim().replace(/\\n/g,'\n')}));
+  if(out.length&&/^(frage|vorderseite|front|question)$/i.test(out[0].frage))out.shift();return[{fach:null,karten:out}]}
+function jsonLesen(j){
+  const kv=k=>({frage:String(k.frage??k.vorderseite??k.front??k.question??k.q??'').trim(),antwort:String(k.antwort??k.rueckseite??k.rückseite??k.back??k.answer??k.a??'').trim(),stufe:k.stufe});
+  if(Array.isArray(j))return[{fach:null,karten:j.map(kv)}];
+  if(Array.isArray(j.faecher)&&j.faecher.some(f=>Array.isArray(f.karten)))return j.faecher.map(f=>({fach:f.name||f.fach||null,karten:(f.karten||[]).map(kv)}));
+  if(Array.isArray(j.karten))return[{fach:j.fach||j.name||null,karten:j.karten.map(kv)}];
+  throw new Error('Unbekanntes Format')}
+function importStart(modus){const inp=$('#datei');inp.value='';inp.onchange=async()=>{const file=inp.files[0];if(!file)return;
+  let text;try{text=await file.text()}catch(e){toast('Datei konnte nicht gelesen werden');return}
+  try{const t=text.replace(/^\uFEFF/,'').trim();
+    if(modus==='backup'){const j=JSON.parse(t);if(!Array.isArray(j.faecher)||!Array.isArray(j.karten)||j.faecher.some(f=>f.karten))throw new Error('Das ist kein Backup dieser App');backupDialog(norm(j));return}
+    const gruppen=(/\.json$/i.test(file.name)||t[0]==='{'||t[0]==='[')?jsonLesen(JSON.parse(t)):csvLesen(t);
+    gruppen.forEach(g=>g.karten=g.karten.filter(k=>k.frage&&k.antwort));
+    if(!gruppen.some(g=>g.karten.length))throw new Error('Keine Karten in der Datei gefunden');
+    importDialog(gruppen,file.name)}catch(e){toast(e.message.includes('JSON')?'Die Datei ist kein gültiges JSON':e.message)}};inp.click()}
+function fachNachName(n){return faecher().find(f=>f.name.trim().toLowerCase()===String(n||'').trim().toLowerCase())}
+function importDialog(gruppen,name){
+  const anzahl=gruppen.reduce((s,g)=>s+g.karten.length,0);const fs=faecher();const mehrere=gruppen.length>1;
+  const imFach=(V.v==='fach'||V.v==='liste')&&fach(V.id);
+  if(imFach)return importFrage(gruppen,name,V.id);
+  const vor=(fachNachName(gruppen[0].fach)||{}).id;
+  const neuName=gruppen[0].fach||name.replace(/\.[^.]+$/,'');
+  modal(`<h3>${anzahl} ${anzahl==1?'Karte':'Karten'} gefunden</h3><p style="color:var(--mute);margin-top:-6px">aus „${esc(name)}“</p>
+   ${mehrere?`<p>Die Datei enthält ${gruppen.length} Fächer. Sie werden nach Namen zugeordnet, fehlende Fächer werden neu angelegt:</p><ul>${gruppen.map(g=>`<li>${esc(g.fach||'Ohne Namen')} – ${g.karten.length} Karten${fachNachName(g.fach)?'':' <i>(neu)</i>'}</li>`).join('')}</ul>`
+   :`<label class="fld"><span>In welches Fach?</span><select id="ziel">${fs.map(f=>`<option value="${esc(f.id)}" ${f.id===vor?'selected':''}>${esc(f.name)}</option>`).join('')}<option value="__neu" ${vor?'':'selected'}>➕ Neues Fach: ${esc(neuName)}</option></select></label>`}
+   <label style="display:flex;gap:10px;align-items:center;margin-bottom:14px;min-height:44px"><input type="checkbox" id="dup" checked style="width:22px;height:22px"> Karten überspringen, deren Frage es im Fach schon gibt</label>
+   <div class="liste" style="max-height:200px;overflow:auto;margin-bottom:14px">${gruppen.flatMap(g=>g.karten).slice(0,6).map(k=>`<div class="li" style="cursor:default"><span class="q">${esc(k.frage)}</span></div>`).join('')}${anzahl>6?`<p style="color:var(--mute);font-size:14px;margin:4px 0">… und ${anzahl-6} weitere</p>`:''}</div>
+   <div class="akt"><button class="btn" data-zu>Abbrechen</button><button class="btn p" id="ok">Importieren</button></div>`,(m,zu)=>{
+   m.querySelector('#ok').onclick=()=>{const dup=m.querySelector('#dup').checked;const t=Date.now();let neu=0,ueber=0,zielId=null;
+     const holeFach=n=>{let f=fachNachName(n);if(!f){f={id:uid(),name:n||'Importiert',farbe:FARBEN[faecher().length%FARBEN.length],geaendert:t};D.faecher.push(f)}return f.id};
+     gruppen.forEach(g=>{let fid;if(mehrere)fid=holeFach(g.fach);else{const z=m.querySelector('#ziel').value;fid=z==='__neu'?holeFach(neuName):z}zielId=fid;
+       const da=new Set(karten(fid).map(k=>k.frage.trim().toLowerCase()));
+       g.karten.forEach(k=>{if(dup&&da.has(k.frage.toLowerCase())){ueber++;return}da.add(k.frage.toLowerCase());D.karten.push({id:uid(),fachId:fid,frage:k.frage,antwort:k.antwort,stufe:1,faellig:heute(),geaendert:t});neu++})});
+     speichern(true);zu();toast(`${neu} Karten importiert${ueber?`, ${ueber} doppelte übersprungen`:''}`);geh(mehrere?{v:'start'}:{v:'fach',id:zielId})}})}
+function importFrage(gruppen,name,fid){const f=fach(fid);const alle=gruppen.flatMap(g=>g.karten);
+  const da=new Set(karten(fid).map(k=>k.frage.trim().toLowerCase()));const t=Date.now();let neu=0,ueber=0;
+  alle.forEach(k=>{const q=k.frage.toLowerCase();if(da.has(q)){ueber++;return}da.add(q);D.karten.push({id:uid(),fachId:fid,frage:k.frage,antwort:k.antwort,stufe:1,faellig:heute(),geaendert:t});neu++});
+  speichern(true);toast(`${neu} Karten in „${f.name}“ importiert (Stufe 1)${ueber?`, ${ueber} doppelte übersprungen`:''}`);render()}
+function backupDialog(b){frage(`Backup mit ${b.faecher.filter(lebt).length} Fächern und ${b.karten.filter(lebt).length} Karten einspielen? Es wird mit den vorhandenen Daten zusammengeführt.`,'Einspielen',()=>{D=D.demo?b:zusammen(D,b);D.demo=false;D.einst.geaendert=Date.now();speichern(true);toast('Backup eingespielt');geh({v:'start'})})}
+function exportieren(){const blob=new Blob([JSON.stringify(D,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='wirtschaftsfachwirt-backup-'+heute()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+
+/* ---------- Ereignisse ---------- */
+app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id;
+  ({start:()=>geh({v:'start'}),einst:()=>geh({v:'einst'}),sync:()=>planeSync(true),
+   fach:()=>geh({v:'fach',id:id||V.id}),neufach:()=>fachDialog(),fachedit:()=>fachDialog(fach(V.id)),
+   stufe:()=>geh({v:'liste',id:V.id,s:+b.dataset.s}),alle:()=>geh({v:'liste',id:V.id}),
+   neukarte:()=>karteDialog(null,V.id||(faecher()[0]||{}).id),karte:()=>karteDialog(D.karten.find(k=>k.id===id)),ansehen:()=>ansehen(id),menue:()=>kartenMenue(D.karten.find(k=>k.id===id)),
+   import:()=>{if(!faecher().length&&V.v==='start'){}importStart()},backupimp:()=>importStart('backup'),export:exportieren,
+   lernfach:()=>starteLernen(karten(V.id).filter(faellig).map(k=>k.id),'faellig',{v:'fach',id:V.id}),
+   lernalle:()=>starteLernen(karten().filter(faellig).map(k=>k.id),'faellig',{v:'start'}),
+   frei:()=>{let ks=karten(V.id);if(V.s)ks=ks.filter(k=>k.stufe==V.s);starteLernen(ks.map(k=>k.id),V.s?'stufe':'frei',{...V})},
+   aufdecken:()=>{if(!L.auf){L.auf=true;render()}},richtig:()=>antworten(true),falsch:()=>antworten(false),undo:rueckgaengig,
+   lernende:()=>{const z=L&&L.zurueck||{v:'start'};L=null;geh(z)},
+   vari:()=>{D.einst.variante=id;aendern(D.einst);render()},
+   ivstd:()=>{document.querySelectorAll('[data-iv]').forEach((x,i)=>x.value=[0,3,7,14,30,90][i])},
+   ivsave:()=>{const v=[...document.querySelectorAll('[data-iv]')].map(x=>Math.max(0,Math.min(999,parseInt(x.value)||0)));D.einst.intervalle=v;aendern(D.einst);toast('Rhythmus gespeichert');render()},
+   ghsave:()=>{S={user:$('#ghu').value.trim(),repo:$('#ghr').value.trim(),token:$('#ght').value.trim()};ls.set(SKEY,JSON.stringify(S));if(!S.token){toast('Bitte Zugriffsschlüssel eintragen');return}syncStatus='';sync().then(()=>{toast(syncStatus==='ok'?'Verbunden und gesichert':'Sicherung fehlgeschlagen');render()})},
+   ghaus:()=>frage('GitHub-Sicherung auf diesem Gerät trennen? Die Karten bleiben erhalten.','Trennen',()=>{S={user:S.user,repo:S.repo};ls.set(SKEY,JSON.stringify(S));syncStatus='aus';render()}),
+   demoweg:()=>frage('Alle Beispielfächer und -karten löschen?','Löschen',()=>{const t=Date.now();D.faecher.forEach(f=>{f.geloescht=true;f.geaendert=t});D.karten.forEach(k=>{k.geloescht=true;k.geaendert=t});D.demo=false;speichern(true);geh({v:'start'})})
+  })[a]?.()});
+app.addEventListener('input',e=>{if(e.target.id==='such'){V.q=e.target.value;const f=fach(V.id);let ks=karten(f.id);if(V.s)ks=ks.filter(k=>k.stufe==V.s);const q=V.q.toLowerCase();$('#trefferliste').innerHTML=listeHtml(q?ks.filter(k=>(k.frage+' '+k.antwort).toLowerCase().includes(q)):ks)}});
+document.addEventListener('keydown',e=>{if(V.v!=='lernen'||!L||document.querySelector('.mod'))return;
+  if((e.key===' '||e.key==='Enter')&&!L.auf){e.preventDefault();L.auf=true;render()}
+  else if(L.auf&&(e.key==='ArrowLeft'||e.key==='1'))antworten(false);else if(L.auf&&(e.key==='ArrowRight'||e.key==='2'))antworten(true)});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(V.v!=='lernen')render();planeSync(true)}});
+render();if(S.token)sync();
+}
+</script>
+</body>
+</html>
