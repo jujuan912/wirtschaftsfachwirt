@@ -346,7 +346,7 @@ function liste(){
   <div class="liste" id="trefferliste">${listeHtml(listeAktuell())}</div>`}
 function listeBasis(){let ks=karten(V.id);const kt=kats(fach(V.id));if(V.s)ks=ks.filter(k=>k.stufe==V.s);if(V.kat)ks=ks.filter(k=>V.kat==='_'?!kt.some(x=>x.id===k.katId):k.katId===V.kat);return ks}
 function dropLeiste(f){const kt=kats(f);
-  return`<div class="drop"><span class="hinw">${kt.length?'Karte am Griff ⠿ festhalten und auf eine Kategorie ziehen:':'Noch keine Kategorien angelegt.'}</span>${kt.map(x=>`<span class="chip ziel ${V.kat===x.id?'on':''}" data-drop="${esc(x.id)}" data-a="kat" data-k="${esc(x.id)}">${esc(x.name)}</span>`).join('')}${kt.length?'<span class="chip ziel" data-drop="" data-a="kat" data-k="_">Ohne Kategorie</span>':''}<button class="chip neu" data-a="neukat">+ Kategorie</button></div>`}
+  return`<div class="drop"><span class="hinw">${kt.length?'Kategorie antippen = filtern, nochmal antippen = alle Karten. Zum Einsortieren Karte am Griff ⠿ auf eine Kategorie ziehen.':'Noch keine Kategorien angelegt.'}</span>${kt.map(x=>`<span class="chip ziel ${V.kat===x.id?'on':''}" data-drop="${esc(x.id)}" data-a="kat" data-k="${esc(x.id)}">${esc(x.name)}</span>`).join('')}${kt.length?`<span class="chip ziel ${V.kat==='_'?'on':''}" data-drop="" data-a="kat" data-k="_">Ohne Kategorie</span>`:''}<button class="chip neu" data-a="neukat">+ Kategorie</button></div>`}
 function listeHtml(ks){if(!ks.length)return'<div class="leer">Keine Karten gefunden.</div>';const f=fach(V.id);
   return ks.map(k=>{const kn=V.kat?'':katName(f,k.katId);return`<div class="li ${k.aus?'aus':''}"><span class="griff" data-griff="${esc(k.id)}" title="Ziehen">⠿</span><button class="lib" data-a="ansehen" data-id="${esc(k.id)}"><span class="badge">${k.stufe}</span><span class="q">${esc(ohne(k.frage))}${kn?`<small class="kn"> · ${esc(kn)}</small>`:''}</span><span class="m">${k.aus?'ausgeblendet':faellig(k)?'<b class="due">fällig</b>':'ab '+datDE(k.faellig)}</span></button><button class="dots" data-a="menue" data-id="${esc(k.id)}" aria-label="Mehr Optionen">${ICON.dots}</button></div>`}).join('')}
 const sortiert=ks=>ks.slice().sort((a,b)=>(a.aus?1:0)-(b.aus?1:0)||a.stufe-b.stufe||a.faellig.localeCompare(b.faellig));
@@ -557,7 +557,7 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)retu
    tab:()=>{V={...V,tab:b.dataset.t};render()},
    neukat:()=>katDialog(fach(V.id),null),
    katedit:()=>{const f=fach(V.id);const x=kats(f).find(c=>c.id===V.kat);if(x)katDialog(f,x)},
-   kat:()=>{if(V.v==='liste'&&V.kat===b.dataset.k)return;geh({v:'liste',id:V.id,kat:b.dataset.k})},
+   kat:()=>{if(V.v==='liste'&&V.kat===b.dataset.k){const n={...V};delete n.kat;geh(n);return}geh({v:'liste',id:V.id,kat:b.dataset.k,q:V.v==='liste'?V.q:''})},
    katfaellig:()=>starteLernen(listeBasis().filter(faellig).map(k=>k.id),'faellig',{...V}),
    frei:()=>starteLernen(listeBasis().filter(aktiv).map(k=>k.id),V.s?'stufe':'frei',{...V}),
    qs:()=>{V={...V,qs:b.dataset.k};render()},qn:()=>{V={...V,qn:+b.dataset.n};render()},
