@@ -123,6 +123,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .fld>span{display:block;font-size:14px;font-weight:600;color:var(--mute);margin-bottom:5px}
 .fld input,.fld select,.fld textarea{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:10px 12px;font-size:16px}
 .fld textarea{min-height:110px;resize:vertical}
+.ed{min-height:110px;width:100%;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:10px 12px;font-size:16px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;outline:none;-webkit-user-select:text;user-select:text}.ed:focus{border-color:var(--acc)}.ed:empty::before{content:attr(data-ph);color:var(--mute)}
+.tm{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;font-size:14px;font-weight:600;color:var(--mute)}.tm button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);cursor:pointer}.tm .weg{width:auto;padding:0 12px;background:var(--card);color:var(--ink);font-weight:600}
+mark.hl{color:#1d2a30;border-radius:3px;padding:0 2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}.t1{background:#fff176}.t2{background:#b9f6ca}.t3{background:#ffc1e3}.t4{background:#b3e5fc}.t5{background:#ffd59e}
 .akt{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
 .akt .l{margin-right:auto}
 .farben{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:8px}
@@ -151,7 +154,8 @@ pre{background:var(--acc2);padding:12px;border-radius:10px;font-size:13px;overfl
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^- /gm,'• ');
+const fmt=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^- /gm,'• ').replace(/\[m([1-5])\]([\s\S]*?)\[\/m\1\]/g,'<mark class="hl t$1">$2</mark>');
+const ohne=s=>String(s??'').replace(/\[\/?m[1-5]\]/g,'');
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const heute=()=>ymd(new Date());
@@ -277,17 +281,17 @@ function fachAnsicht(){
 
 function liste(){
   const f=fach(V.id);let ks=karten(f.id);if(V.s)ks=ks.filter(k=>k.stufe==V.s);
-  const q=(V.q||'').toLowerCase();const gefiltert=q?ks.filter(k=>(k.frage+' '+k.antwort).toLowerCase().includes(q)):ks;
+  const q=(V.q||'').toLowerCase();const gefiltert=q?ks.filter(k=>ohne(k.frage+' '+k.antwort).toLowerCase().includes(q)):ks;
   const titel=V.s?'Stufe '+V.s:'Alle Karten';
   return`<div class="top"><button class="ib" data-a="fach" data-id="${esc(f.id)}" aria-label="Zurück">${ICON.zurueck}</button><h1>${titel}<span class="sub">${esc(f.name)} · ${ks.length} ${ks.length==1?'Karte':'Karten'}</span></h1></div>
   <div class="row" style="margin-bottom:14px"><button class="btn p" data-a="frei" ${ks.length?'':'disabled'}>${ICON.mix.replace('<svg','<svg width="18" height="18" stroke="currentColor" fill="none" stroke-width="2"')} ${V.s?'Diese Stufe lernen':'Alle üben (ohne Stufen)'}</button><button class="btn" data-a="neukarte">+ Karte</button></div>
   <input class="such" id="such" type="search" placeholder="Karten durchsuchen …" value="${esc(V.q||'')}">
   <div class="liste" id="trefferliste">${listeHtml(gefiltert)}</div>`}
 function listeHtml(ks){if(!ks.length)return'<div class="leer">Keine Karten gefunden.</div>';
-  return sortiert(ks).map(k=>`<div class="li"><button class="lib" data-a="ansehen" data-id="${esc(k.id)}"><span class="badge">${k.stufe}</span><span class="q">${esc(k.frage)}</span><span class="m">${faellig(k)?'<b class="due">fällig</b>':'ab '+datDE(k.faellig)}</span></button><button class="dots" data-a="menue" data-id="${esc(k.id)}" aria-label="Mehr Optionen">${ICON.dots}</button></div>`).join('')}
+  return sortiert(ks).map(k=>`<div class="li"><button class="lib" data-a="ansehen" data-id="${esc(k.id)}"><span class="badge">${k.stufe}</span><span class="q">${esc(ohne(k.frage))}</span><span class="m">${faellig(k)?'<b class="due">fällig</b>':'ab '+datDE(k.faellig)}</span></button><button class="dots" data-a="menue" data-id="${esc(k.id)}" aria-label="Mehr Optionen">${ICON.dots}</button></div>`).join('')}
 const sortiert=ks=>ks.slice().sort((a,b)=>a.stufe-b.stufe||a.faellig.localeCompare(b.faellig));
-function listeAktuell(){let ks=karten(V.id);if(V.s)ks=ks.filter(k=>k.stufe==V.s);const q=(V.q||'').toLowerCase();return sortiert(q?ks.filter(k=>(k.frage+' '+k.antwort).toLowerCase().includes(q)):ks)}
-function kartenMenue(k){modal(`<h3 style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(k.frage)}</h3><p style="color:var(--mute);margin-top:-6px">Stufe ${k.stufe} · ${faellig(k)?'heute fällig':'fällig ab '+datDE(k.faellig)}</p>
+function listeAktuell(){let ks=karten(V.id);if(V.s)ks=ks.filter(k=>k.stufe==V.s);const q=(V.q||'').toLowerCase();return sortiert(q?ks.filter(k=>ohne(k.frage+' '+k.antwort).toLowerCase().includes(q)):ks)}
+function kartenMenue(k){modal(`<h3 style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(ohne(k.frage))}</h3><p style="color:var(--mute);margin-top:-6px">Stufe ${k.stufe} · ${faellig(k)?'heute fällig':'fällig ab '+datDE(k.faellig)}</p>
   <div class="menue"><button data-m="lernen">${ICON.stapel}Lernansicht öffnen</button><button data-m="edit">${ICON.stift}Bearbeiten</button>${k.stufe>1?`<button data-m="reset">${ICON.undo}Zurück auf Stufe 1</button>`:''}<button data-m="del" class="rot">${ICON.x}Löschen</button></div>
   <div class="akt"><button class="btn" data-zu>Schließen</button></div>`,(m,zu)=>m.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{zu();const a=b.dataset.m;
   if(a==='lernen')ansehen(k.id);else if(a==='edit')karteDialog(k);
@@ -344,7 +348,7 @@ function einst(){const iv=D.einst.intervalle;
   ] }</pre>
    <b style="font-size:14px">CSV / TXT</b> – eine Karte pro Zeile, Frage und Antwort mit Semikolon getrennt:<pre>Frage;Antwort
 Was ist der Deckungsbeitrag?;Umsatz minus variable Kosten</pre>
-   <p style="margin:0">In Antworten machen <code>**fett**</code> und Zeilen mit <code>- </code> am Anfang eine Aufzählung.</p></div>`}
+   <p style="margin:0">In Antworten machen <code>**fett**</code> und Zeilen mit <code>- </code> am Anfang eine Aufzählung. <code>[m1]Text[/m1]</code> setzt einen Textmarker (m1 gelb, m2 grün, m3 rosa, m4 blau, m5 orange).</p></div>`}
 
 /* ---------- Dialoge ---------- */
 function modal(html,init){const m=document.createElement('div');m.className='mod';m.innerHTML=`<div class="box" role="dialog" aria-modal="true">${html}</div>`;
@@ -364,19 +368,37 @@ function fachDialog(f){let farbe=f?f.farbe:FARBEN[faecher().length%FARBEN.length
      if(f){f.name=n;f.farbe=farbe;aendern(f)}else{const nf={id:uid(),name:n,farbe,geaendert:Date.now()};D.faecher.push(nf);speichern()}zu();render()};
    m.querySelector('#ok').onclick=ok;m.querySelector('#fn').onkeydown=e=>{if(e.key==='Enter')ok()};
    if(f)m.querySelector('#del').onclick=()=>{zu();const n=karten(f.id).length;frage(`„${f.name}“ mit ${n} Karten wirklich löschen?`,'Löschen',()=>{const t=Date.now();f.geloescht=true;f.geaendert=t;D.karten.forEach(k=>{if(k.fachId===f.id&&!k.geloescht){k.geloescht=true;k.geaendert=t}});speichern();geh({v:'start'})})}})}
+function edHtml(t){return esc(t).replace(/\[m([1-5])\]([\s\S]*?)\[\/m\1\]/g,'<mark class="hl t$1" data-c="$1">$2</mark>').replace(/\n/g,'<br>')}
+function edText(el){const ser=e=>{let o='';e.childNodes.forEach(n=>{if(n.nodeType===3)o+=n.nodeValue;else if(n.nodeName==='BR')o+='\n';else if(n.nodeName==='MARK'){const i=ser(n),c=n.dataset.c||1;if(i)o+='[m'+c+']'+i+'[/m'+c+']'}else{const i=ser(n);if(/^(DIV|P)$/.test(n.nodeName)&&o&&!o.endsWith('\n'))o+='\n';o+=i}});return o};return ser(el).replace(/ /g,' ').trim()}
+function editorSetup(m){let letzte=null;const eds=[...m.querySelectorAll('.ed')];const inEd=n=>eds.find(e=>e.contains(n));
+  const merk=()=>{const s=getSelection();if(s.rangeCount&&inEd(s.anchorNode))letzte=s.getRangeAt(0).cloneRange()};
+  document.addEventListener('selectionchange',merk);
+  eds.forEach(e=>e.addEventListener('paste',ev=>{ev.preventDefault();document.execCommand('insertText',false,ev.clipboardData.getData('text/plain'))}));
+  m.querySelectorAll('[data-hl]').forEach(b=>{b.addEventListener('pointerdown',ev=>ev.preventDefault());b.addEventListener('mousedown',ev=>ev.preventDefault());b.onclick=()=>{
+    const s=getSelection();const r=s.rangeCount&&inEd(s.anchorNode)&&!s.getRangeAt(0).collapsed?s.getRangeAt(0):letzte;
+    if(!r||r.collapsed||!inEd(r.commonAncestorContainer)){toast('Erst Text in Frage oder Antwort auswählen');return}
+    const ed=inEd(r.commonAncestorContainer),c=+b.dataset.hl;
+    const frag=r.extractContents();frag.querySelectorAll('mark').forEach(x=>x.replaceWith(...x.childNodes));
+    const w=document.createElement(c?'mark':'span');if(c){w.className='hl t'+c;w.dataset.c=c}w.appendChild(frag);r.insertNode(w);
+    const P=w.parentNode;if(P.nodeName==='MARK'){const a=document.createRange();a.setStartAfter(w);a.setEndAfter(P.lastChild);const rest=a.extractContents();const P2=P.cloneNode(false);P2.appendChild(rest);P.after(P2);P.after(w)}
+    if(!c)w.replaceWith(...w.childNodes);
+    ed.querySelectorAll('mark').forEach(x=>{if(!x.textContent)x.remove()});ed.normalize();s.removeAllRanges();letzte=null}});
+  const alt=m.remove.bind(m);m.remove=()=>{document.removeEventListener('selectionchange',merk);alt()}}
 function karteDialog(k,fid){const fs=faecher();const iv=D.einst.intervalle;
   modal(`<h3>${k?'Karte bearbeiten':'Neue Karte'}</h3>
-   <label class="fld"><span>Frage (Vorderseite)</span><textarea id="kq">${esc(k?k.frage:'')}</textarea></label>
-   <label class="fld"><span>Antwort (Rückseite)</span><textarea id="ka">${esc(k?k.antwort:'')}</textarea></label>
+   <div class="tm"><span>Textmarker:</span>${[1,2,3,4,5].map(n=>`<button type="button" class="t${n}" data-hl="${n}" aria-label="Textmarker Farbe ${n}"></button>`).join('')}<button type="button" class="weg" data-hl="0">Entfernen</button></div>
+   <div class="fld"><span>Frage (Vorderseite)</span><div class="ed" id="kq" contenteditable="true" data-ph="Frage eingeben …">${edHtml(k?k.frage:'')}</div></div>
+   <div class="fld"><span>Antwort (Rückseite)</span><div class="ed" id="ka" contenteditable="true" data-ph="Antwort eingeben …">${edHtml(k?k.antwort:'')}</div></div>
    ${k?`<div class="row"><label class="fld" style="flex:2"><span>Fach</span><select id="kf">${fs.map(f=>`<option value="${esc(f.id)}" ${f.id===(k?k.fachId:fid)?'selected':''}>${esc(f.name)}</option>`).join('')}</select></label>
    <label class="fld" style="flex:1"><span>Stufe</span><select id="ks">${[1,2,3,4,5,6].map(s=>`<option ${s===(k?k.stufe:1)?'selected':''}>${s}</option>`).join('')}</select></label></div>`:`<p style="color:var(--mute);font-size:14px;margin:-4px 0 12px">Kommt in „${esc((fach(fid)||{}).name||'')}“ · Stufe 1</p>`}
    <div class="akt">${k?'<button class="btn d l" id="del">Löschen</button>':''}<button class="btn" data-zu>Abbrechen</button>${k?'':'<button class="btn" id="weiter">Speichern + nächste</button>'}<button class="btn p" id="ok">Speichern</button></div>`,(m,zu)=>{
-   const sichern=()=>{const frage=m.querySelector('#kq').value.trim(),antwort=m.querySelector('#ka').value.trim();if(!frage||!antwort){toast('Frage und Antwort ausfüllen');return false}
+   const sichern=()=>{const frage=edText(m.querySelector('#kq')),antwort=edText(m.querySelector('#ka'));if(!frage||!antwort){toast('Frage und Antwort ausfüllen');return false}
      const stufe=k?+m.querySelector('#ks').value:1,fachId=k?m.querySelector('#kf').value:fid;
      if(k){if(stufe!==k.stufe)k.faellig=stufe===1?heute():plusTage(iv[stufe-1]);Object.assign(k,{frage,antwort,stufe,fachId});aendern(k)}
      else{D.karten.push({id:uid(),fachId,frage,antwort,stufe,faellig:stufe===1?heute():plusTage(iv[stufe-1]),geaendert:Date.now()});speichern()}return true};
+   editorSetup(m);
    m.querySelector('#ok').onclick=()=>{if(sichern()){zu();render()}};
-   const w=m.querySelector('#weiter');if(w)w.onclick=()=>{if(sichern()){m.querySelector('#kq').value='';m.querySelector('#ka').value='';m.querySelector('#kq').focus();toast('Karte gespeichert');render()}};
+   const w=m.querySelector('#weiter');if(w)w.onclick=()=>{if(sichern()){m.querySelector('#kq').innerHTML='';m.querySelector('#ka').innerHTML='';m.querySelector('#kq').focus();toast('Karte gespeichert');render()}};
    if(k)m.querySelector('#del').onclick=()=>{zu();frage('Diese Karte löschen?','Löschen',()=>{k.geloescht=true;aendern(k);render()})}})}
 
 /* ---------- Import ---------- */
@@ -449,7 +471,7 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)retu
    ghaus:()=>frage('GitHub-Sicherung auf diesem Gerät trennen? Die Karten bleiben erhalten.','Trennen',()=>{S={user:S.user,repo:S.repo};ls.set(SKEY,JSON.stringify(S));syncStatus='aus';render()}),
    demoweg:()=>frage('Alle Beispielfächer und -karten löschen?','Löschen',()=>{const t=Date.now();D.faecher.forEach(f=>{f.geloescht=true;f.geaendert=t});D.karten.forEach(k=>{k.geloescht=true;k.geaendert=t});D.demo=false;speichern(true);geh({v:'start'})})
   })[a]?.()});
-app.addEventListener('input',e=>{if(e.target.id==='such'){V.q=e.target.value;const f=fach(V.id);let ks=karten(f.id);if(V.s)ks=ks.filter(k=>k.stufe==V.s);const q=V.q.toLowerCase();$('#trefferliste').innerHTML=listeHtml(q?ks.filter(k=>(k.frage+' '+k.antwort).toLowerCase().includes(q)):ks)}});
+app.addEventListener('input',e=>{if(e.target.id==='such'){V.q=e.target.value;const f=fach(V.id);let ks=karten(f.id);if(V.s)ks=ks.filter(k=>k.stufe==V.s);const q=V.q.toLowerCase();$('#trefferliste').innerHTML=listeHtml(q?ks.filter(k=>ohne(k.frage+' '+k.antwort).toLowerCase().includes(q)):ks)}});
 document.addEventListener('keydown',e=>{if(V.v!=='lernen'||!L||document.querySelector('.mod'))return;
   if((e.key===' '||e.key==='Enter')&&!L.auf){e.preventDefault();L.auf=true;render()}
   else if(L.auf&&(e.key==='ArrowLeft'||e.key==='1'))antworten(false);else if(L.auf&&(e.key==='ArrowRight'||e.key==='2'))antworten(true)});
