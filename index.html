@@ -104,6 +104,13 @@ button,input,select,textarea{font:inherit;color:inherit}
 .karte .txt{font-size:clamp(19px,4.4vw,24px);font-weight:600;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere}
 .karte .ant{border-top:2px dashed var(--line);padding-top:16px;animation:auf .25s ease}
 .karte .ant .txt{font-size:clamp(17px,3.8vw,20px);font-weight:500}
+.kbild{display:block;max-width:100%;max-height:55vh;margin-top:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);object-fit:contain;cursor:zoom-in}
+.kbild.wart{min-height:120px;width:100%;display:grid;place-items:center;color:var(--mute);font-size:14px;cursor:default}
+.bildfeld{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:-4px 0 14px}
+.bildfeld img{max-width:140px;max-height:110px;border-radius:10px;border:1px solid var(--line);object-fit:contain;background:var(--card)}
+.zoom{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:70;display:grid;place-items:center;padding:12px;cursor:zoom-out}
+.zoom img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+.bi{font-size:13px;margin-left:4px}
 .karte .tipp{margin-top:auto;color:var(--mute);font-size:14px;text-align:center}
 @keyframes auf{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .antw{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -165,6 +172,7 @@ pre{background:var(--acc2);padding:12px;border-radius:10px;font-size:13px;overfl
 </style>
 <div class="wrap" id="app"><p style="color:var(--mute)">Wird geladen …</p></div>
 <input type="file" id="datei" accept=".json,.csv,.txt,.tsv,application/json,text/plain,text/csv" hidden>
+<input type="file" id="bilddatei" accept="image/*" hidden>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -214,6 +222,28 @@ const ivText=n=>n==0?'sofort':n==1?'jeden Tag':'alle '+n+' Tage';
 function speichern(sofort){ls.set(KEY,JSON.stringify(D));planeSync(sofort)}
 function aendern(o){o.geaendert=Date.now();speichern()}
 
+/* ---------- Bilder (IndexedDB, nicht im localStorage) ---------- */
+const BILD=new Map();let idbP=null;
+function idb(){if(!idbP)idbP=new Promise((ok,no)=>{try{const r=indexedDB.open('wfw-bilder',1);r.onupgradeneeded=()=>r.result.createObjectStore('b');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error||new Error('Bildspeicher nicht verfügbar'))}catch(e){no(e)}});return idbP}
+async function idbTx(modus,fn){const db=await idb();return new Promise((ok,no)=>{const t=db.transaction('b',modus);const st=t.objectStore('b');let erg;const r=fn(st);if(r)r.onsuccess=()=>{erg=r.result};t.oncomplete=()=>ok(erg);t.onerror=t.onabort=()=>no(t.error||new Error('Bildspeicher-Fehler'))})}
+async function bildLaden(id){if(!id)return null;if(BILD.has(id))return BILD.get(id);try{const d=await idbTx('readonly',st=>st.get(id));if(d){BILD.set(id,d);return d}}catch(e){}return null}
+async function bildSpeichern(id,d){await idbTx('readwrite',st=>st.put(d,id));const zur=await idbTx('readonly',st=>st.get(id));if(zur!==d)throw new Error('Bild wurde nicht gespeichert');BILD.set(id,d)}
+async function bildVerkleinern(file){
+  if(!/^image\//.test(file.type||'')&&!/\.(jpe?g|png|gif|webp|heic|heif|bmp)$/i.test(file.name||''))throw new Error('Das ist kein Bild');
+  const url=URL.createObjectURL(file);
+  try{const img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=()=>no(new Error('Bild konnte nicht gelesen werden'));img.src=url});
+    let w=img.naturalWidth,h=img.naturalHeight;if(!w||!h)throw new Error('Bild konnte nicht gelesen werden');
+    const s=Math.min(1,1600/Math.max(w,h));w=Math.round(w*s);h=Math.round(h*s);
+    const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);
+    let q=.82,d=c.toDataURL('image/jpeg',q);while(d.length>700000&&q>.35){q-=.12;d=c.toDataURL('image/jpeg',q)}
+    if(!/^data:image\/jpeg;base64,/.test(d))throw new Error('Bild konnte nicht umgewandelt werden');return d}
+  finally{URL.revokeObjectURL(url)}}
+async function neuesBild(file){const d=await bildVerkleinern(file);const id='b'+uid();await bildSpeichern(id,d);return id}
+function bildHtml(id){if(!id)return'';const d=BILD.get(id);return d?`<img class="kbild" src="${d}" alt="Bild zur Antwort" data-a="zoom" data-id="${esc(id)}">`:`<div class="kbild wart" data-bild="${esc(id)}">Bild wird geladen …</div>`}
+function bilderNachladen(){document.querySelectorAll('[data-bild]').forEach(async el=>{const id=el.dataset.bild;let d=await bildLaden(id);if(!d&&S.token){try{d=await ghBildHolen(id)}catch(e){}}
+  if(!el.isConnected)return;if(d){const i=document.createElement('img');i.className='kbild';i.src=d;i.alt='Bild zur Antwort';i.dataset.a='zoom';i.dataset.id=id;el.replaceWith(i)}else el.textContent=S.token?'Bild noch nicht verfügbar – wird beim nächsten Abgleich geholt':'Bild ist auf diesem Gerät nicht vorhanden'})}
+function zoomen(id){const d=BILD.get(id);if(!d)return;const z=document.createElement('div');z.className='zoom';z.innerHTML=`<img src="${d}" alt="Bild groß">`;const zu=()=>{z.remove();document.removeEventListener('keydown',k)};const k=e=>{if(e.key==='Escape')zu()};z.onclick=zu;document.addEventListener('keydown',k);document.body.appendChild(z)}
+
 /* ---------- GitHub-Sicherung ---------- */
 const GH='https://api.github.com';
 const enc64=s=>{const b=new TextEncoder().encode(s);let r='';for(let i=0;i<b.length;i+=0x8000)r+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(r)};
@@ -233,6 +263,21 @@ async function ghSchreiben(daten,sha){
   const r=await fetch(ghUrl(),{method:'PUT',headers:{...hdr(),'Content-Type':'application/json'},body:JSON.stringify(body)});
   if(r.status===409||r.status===422)return false;
   if(!r.ok)throw new Error('GitHub antwortet '+r.status);return true}
+const ghPfad=p=>`${GH}/repos/${encodeURIComponent(S.user)}/${encodeURIComponent(S.repo)}/contents/${p}`;
+const bildOk=id=>/^[a-z0-9]+$/i.test(id||'');
+async function ghBildHolen(id){if(!bildOk(id))return null;
+  const r=await fetch(ghPfad('bilder/'+id+'.jpg')+'?t='+Date.now(),{headers:hdr(),cache:'no-store'});if(r.status===404)return null;if(!r.ok)throw new Error('GitHub antwortet '+r.status);
+  const j=await r.json();let b=j.content;if(!b){const r2=await fetch(j.git_url,{headers:hdr()});if(!r2.ok)throw new Error('GitHub antwortet '+r2.status);b=(await r2.json()).content}
+  const d='data:image/jpeg;base64,'+b.replace(/\s/g,'');await bildSpeichern(id,d);return d}
+async function bilderAbgleichen(){
+  const ids=[...new Set(D.karten.filter(k=>lebt(k)&&bildOk(k.bild)).map(k=>k.bild))];if(!ids.length)return;
+  const r=await fetch(ghPfad('bilder')+'?t='+Date.now(),{headers:hdr(),cache:'no-store'});let da=new Set();
+  if(r.ok){const j=await r.json();if(Array.isArray(j))j.forEach(x=>da.add(String(x.name).replace(/\.jpg$/,'')))}else if(r.status!==404)throw new Error('Bilder: GitHub antwortet '+r.status);
+  for(const id of ids){const lokal=await bildLaden(id);
+    if(!da.has(id)&&lokal){const body={message:'Bild '+id,content:lokal.split(',')[1]};
+      const p=await fetch(ghPfad('bilder/'+id+'.jpg'),{method:'PUT',headers:{...hdr(),'Content-Type':'application/json'},body:JSON.stringify(body)});
+      if(!p.ok&&p.status!==422)throw new Error('Bild hochladen: GitHub antwortet '+p.status)}
+    else if(da.has(id)&&!lokal)await ghBildHolen(id)}}
 function zusammen(a,b){
   const m=(x,y)=>{const map=new Map();for(const i of x)map.set(i.id,i);for(const i of y){const o=map.get(i.id);if(!o||(i.geaendert||0)>(o.geaendert||0))map.set(i.id,i)}return[...map.values()]};
   return{version:1,faecher:m(a.faecher,b.faecher),karten:m(a.karten,b.karten),einst:(b.einst.geaendert||0)>(a.einst.geaendert||0)?b.einst:a.einst,demo:a.demo&&b.demo}}
@@ -250,6 +295,7 @@ async function sync(){
       if(daten&&JSON.stringify(daten)===JSON.stringify(D)){break}
       if(await ghSchreiben(D,sha))break;
     }
+    await bilderAbgleichen();
     syncStatus='ok';syncZeit=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
     if(V.v!=='lernen'&&V.v!=='quiz'&&!zieh&&!document.querySelector('.mod'))render();
   }catch(e){syncStatus='fehler';S.fehler=String(e.message||e)}
@@ -271,7 +317,7 @@ function render(){
   const bg=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
   document.querySelector('meta[name=theme-color]').content=bg||'#f4f7f8';
   if((V.v==='fach'||V.v==='liste')&&!fach(V.id))V={v:'start'};
-  app.innerHTML=({start,fach:fachAnsicht,liste,lernen,einst,quiz})[V.v]()}
+  app.innerHTML=({start,fach:fachAnsicht,liste,lernen,einst,quiz})[V.v]();bilderNachladen()}
 
 function miniBar(ks){const c=[0,0,0,0,0,0];ks.forEach(k=>c[(k.stufe||1)-1]++);const n=ks.length||1;
   return'<div class="mini" aria-hidden="true">'+c.map((x,i)=>`<i style="flex:${Math.max(x/n,.04)};background:${x?`color-mix(in srgb,var(--acc) ${30+i*14}%,var(--line))`:'var(--line)'}"></i>`).join('')+'</div>'}
@@ -304,19 +350,19 @@ function fachAnsicht(){
    <button class="kachel" data-a="neukarte">${ICON.plus}<div><b>Karte anlegen</b><span>Frage und Antwort selbst eintippen</span></div></button>
    <button class="kachel" data-a="import">${ICON.imp}<div><b>Karten importieren</b><span>Datei wählen – Karten landen direkt in diesem Fach in Stufe 1</span></div></button>
   </div>`}
-function quizTab(f,ks){const kt=kats(f);const sc=V.qs||'';const n=V.qn===undefined?10:V.qn;
+function quizTab(f,ks){ks=ks.filter(k=>ohne(k.antwort).trim());const kt=kats(f);const sc=V.qs||'';const n=V.qn===undefined?10:V.qn;
   const pool=sc?ks.filter(k=>k.katId===sc):ks;
   const genug=new Set(ks.map(k=>ohne(k.antwort).trim().toLowerCase())).size>=3&&pool.length>0;
   return`<div class="sek"><h2>Quiz</h2><p>Aus deinen Karten werden automatisch Fragen mit drei Antworten erstellt – eine davon ist richtig. Das Quiz ändert keine Stufen.</p>
   <div class="fld"><span>Welche Karten?</span><div class="chips">${[['','Ganzes Fach',ks.length]].concat(kt.map(x=>[x.id,x.name,ks.filter(k=>k.katId===x.id).length])).map(([id,nm,z])=>`<button class="chip ${sc===id?'on':''}" data-a="qs" data-k="${esc(id)}">${esc(nm)} <small>${z}</small></button>`).join('')}</div></div>
   <div class="fld"><span>Wie viele Fragen?</span><div class="chips">${[5,10,20,0].map(z=>`<button class="chip ${n===z?'on':''}" data-a="qn" data-n="${z}">${z||'Alle'}</button>`).join('')}</div></div>
   ${genug?`<button class="btn p big" data-a="quizstart" style="width:100%">Quiz starten · ${n?Math.min(n,pool.length):pool.length} Fragen</button>`:'<div class="leer">Für ein Quiz braucht dieses Fach mindestens 3 Karten mit unterschiedlichen Antworten.</div>'}</div>`}
-function quizStart(){const f=fach(V.id);const ks=karten(f.id).filter(aktiv);const sc=V.qs||'';const n=V.qn===undefined?10:V.qn;
+function quizStart(){const f=fach(V.id);const ks=karten(f.id).filter(k=>aktiv(k)&&ohne(k.antwort).trim());const sc=V.qs||'';const n=V.qn===undefined?10:V.qn;
   const pool=mischen((sc?ks.filter(k=>k.katId===sc):ks).slice());const ids=(n?pool.slice(0,n):pool).map(k=>k.id);if(!ids.length)return;
   Q={fachId:f.id,ids,i:0,r:0,f:0,opt:null,wahl:null,falsch:[],zurueck:{v:'fach',id:f.id,tab:'quiz',qs:V.qs,qn:V.qn}};neueOptionen();geh({v:'quiz'})}
 function neueOptionen(){const k=D.karten.find(x=>x.id===Q.ids[Q.i]);if(!k){Q.opt=null;return}
   const nt=t=>ohne(t).trim().toLowerCase();const r=nt(k.antwort);
-  const andere=karten(k.fachId).filter(x=>aktiv(x)&&x.id!==k.id&&nt(x.antwort)!==r);
+  const andere=karten(k.fachId).filter(x=>aktiv(x)&&x.id!==k.id&&nt(x.antwort)&&nt(x.antwort)!==r);
   const zz=t=>/[0-9§%€]/.test(t),ra=ohne(k.antwort),aehn=x=>{const t=ohne(x.antwort);return Math.abs(t.length-ra.length)/Math.max(t.length,ra.length,1)+(zz(t)!==zz(ra)?1:0)+Math.random()*.6};
   const sortA=l=>l.map(x=>[aehn(x),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
   const gleich=sortA(andere.filter(x=>k.katId&&x.katId===k.katId)),rest=sortA(andere.filter(x=>!(k.katId&&x.katId===k.katId)));
@@ -348,7 +394,7 @@ function listeBasis(){let ks=karten(V.id);const kt=kats(fach(V.id));if(V.s)ks=ks
 function dropLeiste(f){const kt=kats(f);
   return`<div class="drop"><span class="hinw">${kt.length?'Kategorie antippen = filtern, nochmal antippen = alle Karten. Zum Einsortieren Karte am Griff ⠿ auf eine Kategorie ziehen.':'Noch keine Kategorien angelegt.'}</span>${kt.map(x=>`<span class="chip ziel ${V.kat===x.id?'on':''}" data-drop="${esc(x.id)}" data-a="kat" data-k="${esc(x.id)}">${esc(x.name)}</span>`).join('')}${kt.length?`<span class="chip ziel ${V.kat==='_'?'on':''}" data-drop="" data-a="kat" data-k="_">Ohne Kategorie</span>`:''}<button class="chip neu" data-a="neukat">+ Kategorie</button></div>`}
 function listeHtml(ks){if(!ks.length)return'<div class="leer">Keine Karten gefunden.</div>';const f=fach(V.id);
-  return ks.map(k=>{const kn=V.kat?'':katName(f,k.katId);return`<div class="li ${k.aus?'aus':''}"><span class="griff" data-griff="${esc(k.id)}" title="Ziehen">⠿</span><button class="lib" data-a="ansehen" data-id="${esc(k.id)}"><span class="badge">${k.stufe}</span><span class="q">${esc(ohne(k.frage))}${kn?`<small class="kn"> · ${esc(kn)}</small>`:''}</span><span class="m">${k.aus?'ausgeblendet':faellig(k)?'<b class="due">fällig</b>':'ab '+datDE(k.faellig)}</span></button><button class="dots" data-a="menue" data-id="${esc(k.id)}" aria-label="Mehr Optionen">${ICON.dots}</button></div>`}).join('')}
+  return ks.map(k=>{const kn=V.kat?'':katName(f,k.katId);return`<div class="li ${k.aus?'aus':''}"><span class="griff" data-griff="${esc(k.id)}" title="Ziehen">⠿</span><button class="lib" data-a="ansehen" data-id="${esc(k.id)}"><span class="badge">${k.stufe}</span><span class="q">${esc(ohne(k.frage))}${k.bild?'<span class="bi" title="mit Bild">🖼️</span>':''}${kn?`<small class="kn"> · ${esc(kn)}</small>`:''}</span><span class="m">${k.aus?'ausgeblendet':faellig(k)?'<b class="due">fällig</b>':'ab '+datDE(k.faellig)}</span></button><button class="dots" data-a="menue" data-id="${esc(k.id)}" aria-label="Mehr Optionen">${ICON.dots}</button></div>`}).join('')}
 const sortiert=ks=>ks.slice().sort((a,b)=>(a.aus?1:0)-(b.aus?1:0)||a.stufe-b.stufe||a.faellig.localeCompare(b.faellig));
 function listeAktuell(){const ks=listeBasis();const q=(V.q||'').toLowerCase();return sortiert(q?ks.filter(k=>ohne(k.frage+' '+k.antwort).toLowerCase().includes(q)):ks)}
 function kartenMenue(k){modal(`<h3 style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(ohne(k.frage))}</h3><p style="color:var(--mute);margin-top:-6px">Stufe ${k.stufe} · ${k.aus?'ausgeblendet':faellig(k)?'heute fällig':'fällig ab '+datDE(k.faellig)}</p>
@@ -397,7 +443,7 @@ function lernen(){
   return top+`<div class="lern"><div class="bar"><i style="width:${Math.min(100,L.i/Math.max(1,L.gesamt)*100)}%"></i></div>
    <div class="info"><span>${esc(f?f.name:'')} · Stufe ${k.stufe}</span><span>${offen} offen${L.modus==='frei'?' <span class="frei">Übung</span>':''}</span></div>
    <div class="karte" data-a="aufdecken" role="button" tabindex="0"><div class="lab">Frage</div><div class="txt">${fmt(k.frage)}</div>
-   ${L.auf?`<div class="ant"><div class="lab">Antwort</div><div class="txt">${fmt(k.antwort)}</div></div>`:'<div class="tipp">Tippen, um die Antwort zu sehen</div>'}</div>
+   ${L.auf?`<div class="ant"><div class="lab">Antwort</div>${k.antwort?`<div class="txt">${fmt(k.antwort)}</div>`:''}${bildHtml(k.bild)}</div>`:'<div class="tipp">Tippen, um die Antwort zu sehen</div>'}</div>
    ${L.auf?`<div class="antw"><button class="btn f" data-a="falsch">✗ Falsch</button><button class="btn r" data-a="richtig">✓ Richtig</button></div>`:`<button class="btn p big" data-a="aufdecken">Antwort zeigen</button>`}</div>`}
 function antworten(ok){
   const k=D.karten.find(x=>x.id===L.ids[L.i]);if(!k||!L.auf)return;
@@ -472,17 +518,26 @@ function karteDialog(k,fid){const fs=faecher();const neuKat=!k&&V.v==='liste'&&V
    <div class="tm"><span>Textmarker:</span>${[1,2,3,4,5].map(n=>`<button type="button" class="t${n}" data-hl="${n}" aria-label="Textmarker Farbe ${n}"></button>`).join('')}<button type="button" class="weg" data-hl="0">Entfernen</button></div>
    <div class="fld"><span>Frage (Vorderseite)</span><div class="ed" id="kq" contenteditable="true" data-ph="Frage eingeben …">${edHtml(k?k.frage:'')}</div></div>
    <div class="fld"><span>Antwort (Rückseite)</span><div class="ed" id="ka" contenteditable="true" data-ph="Antwort eingeben …">${edHtml(k?k.antwort:'')}</div></div>
+   <div class="fld"><span>Bild zur Antwort (optional)</span><div class="bildfeld" id="bf"></div></div>
    ${k?`<div class="row"><label class="fld" style="flex:2"><span>Fach</span><select id="kf">${fs.map(f=>`<option value="${esc(f.id)}" ${f.id===k.fachId?'selected':''}>${esc(f.name)}</option>`).join('')}</select></label>
    <label class="fld" style="flex:1"><span>Stufe</span><select id="ks">${[1,2,3,4,5,6].map(s=>`<option ${s===k.stufe?'selected':''}>${s}</option>`).join('')}</select></label></div>
    ${kats(fach(k.fachId)).length?`<label class="fld"><span>Kategorie</span><select id="kk"><option value="">Ohne Kategorie</option>${kats(fach(k.fachId)).map(x=>`<option value="${esc(x.id)}" ${x.id===k.katId?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>`:''}`:`<p style="color:var(--mute);font-size:14px;margin:-4px 0 12px">Kommt in „${esc((fach(fid)||{}).name||'')}“${neuKat?` › ${esc(katName(fach(fid),neuKat))}`:''} · Stufe 1</p>`}
    <div class="akt">${k?'<button class="btn d l" id="del">Löschen</button>':''}<button class="btn" data-zu>Abbrechen</button>${k?'':'<button class="btn" id="weiter">Speichern + nächste</button>'}<button class="btn p" id="ok">Speichern</button></div>`,(m,zu)=>{
-   const sichern=()=>{const frage=edText(m.querySelector('#kq')),antwort=edText(m.querySelector('#ka'));if(!frage||!antwort){toast('Frage und Antwort ausfüllen');return false}
+   let bild=k&&k.bild||'',laedt=false;
+   const zeigeBild=()=>{const bf=m.querySelector('#bf');const d=bild&&BILD.get(bild);
+     bf.innerHTML=laedt?'<span style="color:var(--mute)">Bild wird verarbeitet …</span>':(bild?(d?`<img src="${d}" alt="Vorschau">`:'<span style="color:var(--mute)">Bild vorhanden</span>')+'<button type="button" class="btn" id="bneu">Ersetzen</button><button type="button" class="btn d" id="bweg">Entfernen</button>':'<button type="button" class="btn" id="bneu">📷 Bild hinzufügen</button><span style="color:var(--mute);font-size:13px">Foto, Galerie oder Datei – am PC auch per Einfügen (Strg+V)</span>');
+     const n=bf.querySelector('#bneu');if(n)n.onclick=waehle;const w=bf.querySelector('#bweg');if(w)w.onclick=()=>{bild='';zeigeBild()}};
+   const nimm=async file=>{laedt=true;zeigeBild();try{bild=await neuesBild(file);toast('Bild hinzugefügt')}catch(e){toast(e.message||'Bild konnte nicht gespeichert werden')}laedt=false;if(m.isConnected)zeigeBild()};
+   const waehle=()=>{const inp=$('#bilddatei');inp.value='';inp.onchange=()=>{const f=inp.files[0];if(f)nimm(f)};inp.click()};
+   m.querySelectorAll('.ed').forEach(e=>e.addEventListener('paste',ev=>{const it=[...(ev.clipboardData&&ev.clipboardData.items||[])].find(x=>x.kind==='file'&&/^image\//.test(x.type));if(it){ev.preventDefault();ev.stopImmediatePropagation();nimm(it.getAsFile())}},true));
+   if(bild&&!BILD.get(bild))bildLaden(bild).then(()=>{if(m.isConnected)zeigeBild()});zeigeBild();
+   const sichern=()=>{const frage=edText(m.querySelector('#kq')),antwort=edText(m.querySelector('#ka'));if(laedt){toast('Bild wird noch verarbeitet – kurz warten');return false}if(!frage||(!antwort&&!bild)){toast(bild?'Frage ausfüllen':'Frage und Antwort ausfüllen');return false}
      const stufe=k?+m.querySelector('#ks').value:1,fachId=k?m.querySelector('#kf').value:fid;const kkSel=m.querySelector('#kk');
-     if(k){if(stufe!==k.stufe)k.faellig=stufe===1?heute():plusTage(iv[stufe-1]);const katId=fachId!==k.fachId?'':(kkSel?kkSel.value:(k.katId||''));Object.assign(k,{frage,antwort,stufe,fachId,katId});aendern(k)}
-     else{D.karten.push({id:uid(),fachId,katId:neuKat,frage,antwort,stufe,faellig:heute(),geaendert:Date.now()});speichern()}return true};
+     if(k){if(stufe!==k.stufe)k.faellig=stufe===1?heute():plusTage(iv[stufe-1]);const katId=fachId!==k.fachId?'':(kkSel?kkSel.value:(k.katId||''));Object.assign(k,{frage,antwort,stufe,fachId,katId});if(bild)k.bild=bild;else delete k.bild;aendern(k)}
+     else{const nk={id:uid(),fachId,katId:neuKat,frage,antwort,stufe,faellig:heute(),geaendert:Date.now()};if(bild)nk.bild=bild;D.karten.push(nk);speichern()}return true};
    editorSetup(m);
    m.querySelector('#ok').onclick=()=>{if(sichern()){zu();render()}};
-   const w=m.querySelector('#weiter');if(w)w.onclick=()=>{if(sichern()){m.querySelector('#kq').innerHTML='';m.querySelector('#ka').innerHTML='';m.querySelector('#kq').focus();toast('Karte gespeichert');render()}};
+   const w=m.querySelector('#weiter');if(w)w.onclick=()=>{if(sichern()){m.querySelector('#kq').innerHTML='';m.querySelector('#ka').innerHTML='';bild='';zeigeBild();m.querySelector('#kq').focus();toast('Karte gespeichert');render()}};
    if(k)m.querySelector('#del').onclick=()=>{zu();frage('Diese Karte löschen?','Löschen',()=>{k.geloescht=true;aendern(k);render()})}})}
 
 /* ---------- Import ---------- */
@@ -505,7 +560,7 @@ function jsonLesen(j){
 function importStart(modus){const inp=$('#datei');inp.value='';inp.onchange=async()=>{const file=inp.files[0];if(!file)return;
   let text;try{text=await file.text()}catch(e){toast('Datei konnte nicht gelesen werden');return}
   try{const t=text.replace(/^\uFEFF/,'').trim();
-    if(modus==='backup'){const j=JSON.parse(t);if(!Array.isArray(j.faecher)||!Array.isArray(j.karten)||j.faecher.some(f=>f.karten))throw new Error('Das ist kein Backup dieser App');backupDialog(norm(j));return}
+    if(modus==='backup'){const j=JSON.parse(t);if(!Array.isArray(j.faecher)||!Array.isArray(j.karten)||j.faecher.some(f=>f.karten))throw new Error('Das ist kein Backup dieser App');const bl=j.bilder&&typeof j.bilder==='object'?j.bilder:{};backupDialog(norm(j),bl);return}
     const gruppen=(/\.json$/i.test(file.name)||t[0]==='{'||t[0]==='[')?jsonLesen(JSON.parse(t)):csvLesen(t);
     gruppen.forEach(g=>g.karten=g.karten.filter(k=>k.frage&&k.antwort));
     if(!gruppen.some(g=>g.karten.length))throw new Error('Keine Karten in der Datei gefunden');
@@ -533,8 +588,10 @@ function importFrage(gruppen,name,fid){const f=fach(fid);const alle=gruppen.flat
   const da=new Set(karten(fid).map(k=>k.frage.trim().toLowerCase()));const t=Date.now();let neu=0,ueber=0;
   alle.forEach(k=>{const q=k.frage.toLowerCase();if(da.has(q)){ueber++;return}da.add(q);D.karten.push({id:uid(),fachId:fid,katId:katFuer(fid,k.kategorie),frage:k.frage,antwort:k.antwort,stufe:1,faellig:heute(),geaendert:t});neu++});
   speichern(true);toast(`${neu} Karten in „${f.name}“ importiert (Stufe 1)${ueber?`, ${ueber} doppelte übersprungen`:''}`);render()}
-function backupDialog(b){frage(`Backup mit ${b.faecher.filter(lebt).length} Fächern und ${b.karten.filter(lebt).length} Karten einspielen? Es wird mit den vorhandenen Daten zusammengeführt.`,'Einspielen',()=>{D=D.demo?b:zusammen(D,b);D.demo=false;D.einst.geaendert=Date.now();speichern(true);toast('Backup eingespielt');geh({v:'start'})})}
-function exportieren(){const blob=new Blob([JSON.stringify(D,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='wirtschaftsfachwirt-backup-'+heute()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+function backupDialog(b,bl){frage(`Backup mit ${b.faecher.filter(lebt).length} Fächern und ${b.karten.filter(lebt).length} Karten einspielen? Es wird mit den vorhandenen Daten zusammengeführt.`,'Einspielen',async()=>{
+  for(const[id,d]of Object.entries(bl||{})){if(bildOk(id)&&/^data:image\/jpeg;base64,/.test(String(d))){try{await bildSpeichern(id,d)}catch(e){toast('Ein Bild aus dem Backup konnte nicht gespeichert werden')}}}D=D.demo?b:zusammen(D,b);D.demo=false;D.einst.geaendert=Date.now();speichern(true);toast('Backup eingespielt');geh({v:'start'})})}
+async function exportieren(){const bilder={};for(const id of new Set(D.karten.filter(k=>lebt(k)&&k.bild).map(k=>k.bild))){const d=await bildLaden(id);if(d)bilder[id]=d}
+  const blob=new Blob([JSON.stringify(Object.keys(bilder).length?{...D,bilder}:D,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='wirtschaftsfachwirt-backup-'+heute()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 
 /* ---------- Ereignisse ---------- */
 app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id;
@@ -565,6 +622,7 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)retu
    quizwahl:()=>{if(!Q||Q.wahl!==null)return;const i=+b.dataset.i;Q.wahl=i;if(Q.opt[i].ok)Q.r++;else{Q.f++;Q.falsch.push(Q.ids[Q.i])}render()},
    quizweiter:()=>{Q.i++;neueOptionen();render();window.scrollTo(0,0)},
    quizfehler:()=>{Q.ids=mischen(Q.falsch.slice());Q.falsch=[];Q.i=0;Q.r=0;Q.f=0;neueOptionen();render()},
+   zoom:()=>{e.stopPropagation();zoomen(id)},
    quizende:()=>{const z=Q&&Q.zurueck||{v:'start'};Q=null;geh(z)}
   })[a]?.()});
 app.addEventListener('input',e=>{if(e.target.id==='such'){V.q=e.target.value;$('#trefferliste').innerHTML=listeHtml(listeAktuell())}});
