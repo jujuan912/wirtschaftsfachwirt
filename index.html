@@ -100,6 +100,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);transition:width .3s}
 .info{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);font-weight:600;gap:10px;flex-wrap:wrap}
 .karte{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:26px 22px;flex:1;min-height:300px;display:flex;flex-direction:column;gap:16px;cursor:pointer;box-shadow:0 10px 30px -18px rgba(0,0,0,.35)}
+.kt{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-10px -8px -6px 0;min-height:44px}
+.kedit{min-height:44px;padding:8px 12px;border:0;border-radius:12px;background:var(--acc2);color:var(--acc);font-size:14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:7px;flex:none}.kedit svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .karte .lab{font-size:13px;font-weight:700;color:var(--acc)}
 .karte .txt{font-size:clamp(19px,4.4vw,24px);font-weight:600;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere}
 .karte .ant{border-top:2px dashed var(--line);padding-top:16px;animation:auf .25s ease}
@@ -372,9 +374,11 @@ function quiz(){if(!Q)return start();
   const top=`<div class="top"><button class="ib" data-a="quizende" aria-label="Beenden">${ICON.x}</button><h1 style="font-size:20px">Quiz<span class="sub">${esc((fach(Q.fachId)||{}).name||'')} · zählt nicht für die Stufen</span></h1></div>`;
   if(Q.i>=Q.ids.length){const p=Q.r+Q.f?Math.round(Q.r/(Q.r+Q.f)*100):0;
     return top+`<div class="ende"><div class="gross">${p}%</div><h2>Quiz geschafft!</h2><p style="color:var(--mute)">${Q.r} richtig · ${Q.f} falsch</p><div class="row" style="justify-content:center">${Q.falsch.length?'<button class="btn big" data-a="quizfehler">Falsche nochmal</button>':''}<button class="btn p big" data-a="quizende">Fertig</button></div></div>`}
-  const k=D.karten.find(x=>x.id===Q.ids[Q.i]);if(!k||!Q.opt){Q.i++;neueOptionen();return quiz()}
+  const k=D.karten.find(x=>x.id===Q.ids[Q.i]);if(k&&!lebt(k)){Q.ids.splice(Q.i,1);Q.falsch=Q.falsch.filter(x=>x!==k.id);neueOptionen();return quiz()}
+  if(!k||!Q.opt){Q.i++;neueOptionen();return quiz()}
+  if(Q.wahl!==null&&k.antwort)Q.opt.forEach(o=>{if(o.ok)o.t=k.antwort});
   return top+`<div class="lern" style="min-height:0"><div class="bar"><i style="width:${Q.i/Q.ids.length*100}%"></i></div><div class="info"><span>Frage ${Q.i+1} von ${Q.ids.length}</span><span>${Q.r} richtig</span></div>
-   <div class="karte" style="cursor:default;flex:none;min-height:0"><div class="lab">Frage</div><div class="txt">${fmt(k.frage)}</div></div>
+   <div class="karte" style="cursor:default;flex:none;min-height:0"><div class="kt"><div class="lab">Frage</div>${Q.wahl!==null?`<button class="kedit" data-a="lernedit" data-id="${esc(k.id)}">${ICON.stift}Bearbeiten</button>`:''}</div><div class="txt">${fmt(k.frage)}</div></div>
    <div class="opts">${Q.opt.map((o,i)=>`<button class="opt ${Q.wahl===null?'':o.ok?'ok':Q.wahl===i?'nein':'weg'}" data-a="quizwahl" data-i="${i}" ${Q.wahl===null?'':'disabled'}><span class="bu">${'ABC'[i]}</span><span class="txt">${fmt(o.t)}</span></button>`).join('')}</div>
    ${Q.wahl!==null?`<button class="btn p big" data-a="quizweiter">${Q.i+1<Q.ids.length?'Weiter':'Ergebnis ansehen'}</button>`:''}</div>`}
 
@@ -438,11 +442,11 @@ function lernen(){
   const top=`<div class="top"><button class="ib" data-a="lernende" aria-label="Beenden">${ICON.x}</button><h1 style="font-size:20px">${L.modus==='frei'?'Alle Karten üben':L.modus==='stufe'?'Stufe '+L.stufe+' lernen':'Heute fällig'}<span class="sub">${L.modus==='frei'?'Nur Übung – Stufen bleiben unverändert':'Richtig → Stufe hoch · Falsch → Stufe 1'}</span></h1>${L.hist.length?`<button class="ib" data-a="undo" aria-label="Letzte Antwort zurücknehmen">${ICON.undo}</button>`:''}</div>`;
   if(fertig){const q=L.richtig+L.falsch?Math.round(L.richtig/(L.richtig+L.falsch)*100):0;
     return top+`<div class="ende"><div class="gross">${q}%</div><h2>Runde geschafft!</h2><p style="color:var(--mute)">${L.richtig} richtig · ${L.falsch} falsch${L.falsch&&L.modus!=='frei'?' · falsche Karten liegen wieder in Stufe 1':''}</p><button class="btn p big" data-a="lernende">Fertig</button></div>`}
-  const k=D.karten.find(x=>x.id===L.ids[L.i]);if(!k){L.i++;return lernen()}
+  const k=D.karten.find(x=>x.id===L.ids[L.i]);if(!k||!lebt(k)){L.ids.splice(L.i,1);L.gesamt=L.ids.length;L.auf=false;return lernen()}
   const f=fach(k.fachId);const offen=L.ids.length-L.i;
   return top+`<div class="lern"><div class="bar"><i style="width:${Math.min(100,L.i/Math.max(1,L.gesamt)*100)}%"></i></div>
    <div class="info"><span>${esc(f?f.name:'')} · Stufe ${k.stufe}</span><span>${offen} offen${L.modus==='frei'?' <span class="frei">Übung</span>':''}</span></div>
-   <div class="karte" data-a="aufdecken" role="button" tabindex="0"><div class="lab">Frage</div><div class="txt">${fmt(k.frage)}</div>
+   <div class="karte" data-a="aufdecken" role="button" tabindex="0"><div class="kt"><div class="lab">Frage</div><button class="kedit" data-a="lernedit" data-id="${esc(k.id)}">${ICON.stift}Bearbeiten</button></div><div class="txt">${fmt(k.frage)}</div>
    ${L.auf?`<div class="ant"><div class="lab">Antwort</div>${k.antwort?`<div class="txt">${fmt(k.antwort)}</div>`:''}${bildHtml(k.bild)}</div>`:'<div class="tipp">Tippen, um die Antwort zu sehen</div>'}</div>
    ${L.auf?`<div class="antw"><button class="btn f" data-a="falsch">✗ Falsch</button><button class="btn r" data-a="richtig">✓ Richtig</button></div>`:`<button class="btn p big" data-a="aufdecken">Antwort zeigen</button>`}</div>`}
 function antworten(ok){
@@ -532,13 +536,14 @@ function karteDialog(k,fid){const fs=faecher();const neuKat=!k&&V.v==='liste'&&V
    m.querySelectorAll('.ed').forEach(e=>e.addEventListener('paste',ev=>{const it=[...(ev.clipboardData&&ev.clipboardData.items||[])].find(x=>x.kind==='file'&&/^image\//.test(x.type));if(it){ev.preventDefault();ev.stopImmediatePropagation();nimm(it.getAsFile())}},true));
    if(bild&&!BILD.get(bild))bildLaden(bild).then(()=>{if(m.isConnected)zeigeBild()});zeigeBild();
    const sichern=()=>{const frage=edText(m.querySelector('#kq')),antwort=edText(m.querySelector('#ka'));if(laedt){toast('Bild wird noch verarbeitet – kurz warten');return false}if(!frage||(!antwort&&!bild)){toast(bild?'Frage ausfüllen':'Frage und Antwort ausfüllen');return false}
+     if(k)k=D.karten.find(x=>x.id===k.id)||k;
      const stufe=k?+m.querySelector('#ks').value:1,fachId=k?m.querySelector('#kf').value:fid;const kkSel=m.querySelector('#kk');
      if(k){if(stufe!==k.stufe)k.faellig=stufe===1?heute():plusTage(iv[stufe-1]);const katId=fachId!==k.fachId?'':(kkSel?kkSel.value:(k.katId||''));Object.assign(k,{frage,antwort,stufe,fachId,katId});if(bild)k.bild=bild;else delete k.bild;aendern(k)}
      else{const nk={id:uid(),fachId,katId:neuKat,frage,antwort,stufe,faellig:heute(),geaendert:Date.now()};if(bild)nk.bild=bild;D.karten.push(nk);speichern()}return true};
    editorSetup(m);
    m.querySelector('#ok').onclick=()=>{if(sichern()){zu();render()}};
    const w=m.querySelector('#weiter');if(w)w.onclick=()=>{if(sichern()){m.querySelector('#kq').innerHTML='';m.querySelector('#ka').innerHTML='';bild='';zeigeBild();m.querySelector('#kq').focus();toast('Karte gespeichert');render()}};
-   if(k)m.querySelector('#del').onclick=()=>{zu();frage('Diese Karte löschen?','Löschen',()=>{k.geloescht=true;aendern(k);render()})}})}
+   if(k)m.querySelector('#del').onclick=()=>{zu();frage('Diese Karte löschen?','Löschen',()=>{k=D.karten.find(x=>x.id===k.id)||k;k.geloescht=true;aendern(k);render()})}})}
 
 /* ---------- Import ---------- */
 function csvLesen(t){
@@ -598,7 +603,7 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)retu
   ({start:()=>geh({v:'start'}),einst:()=>geh({v:'einst'}),sync:()=>planeSync(true),
    fach:()=>geh({v:'fach',id:id||V.id}),neufach:()=>fachDialog(),fachedit:()=>fachDialog(fach(V.id)),
    stufe:()=>geh({v:'liste',id:V.id,s:+b.dataset.s}),alle:()=>geh({v:'liste',id:V.id}),
-   neukarte:()=>karteDialog(null,V.id||(faecher()[0]||{}).id),karte:()=>karteDialog(D.karten.find(k=>k.id===id)),ansehen:()=>ansehen(id),menue:()=>kartenMenue(D.karten.find(k=>k.id===id)),
+   neukarte:()=>karteDialog(null,V.id||(faecher()[0]||{}).id),lernedit:()=>{const k=D.karten.find(x=>x.id===id);if(k)karteDialog(k)},karte:()=>karteDialog(D.karten.find(k=>k.id===id)),ansehen:()=>ansehen(id),menue:()=>kartenMenue(D.karten.find(k=>k.id===id)),
    import:()=>{if(!faecher().length&&V.v==='start'){}importStart()},backupimp:()=>importStart('backup'),export:exportieren,
    lernfach:()=>starteLernen(karten(V.id).filter(faellig).map(k=>k.id),'faellig',{v:'fach',id:V.id}),
    lernalle:()=>starteLernen(karten().filter(faellig).map(k=>k.id),'faellig',{v:'start'}),
@@ -626,8 +631,10 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)retu
    quizende:()=>{const z=Q&&Q.zurueck||{v:'start'};Q=null;geh(z)}
   })[a]?.()});
 app.addEventListener('input',e=>{if(e.target.id==='such'){V.q=e.target.value;$('#trefferliste').innerHTML=listeHtml(listeAktuell())}});
-document.addEventListener('keydown',e=>{if(V.v==='quiz'&&Q&&!document.querySelector('.mod')){if(Q.wahl===null&&['1','2','3'].includes(e.key)){const b=document.querySelector('[data-a=quizwahl][data-i="'+(+e.key-1)+'"]');if(b)b.click()}else if(Q.wahl!==null&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const b=document.querySelector('[data-a=quizweiter]');if(b)b.click()}return}
+document.addEventListener('keydown',e=>{if(V.v==='quiz'&&(e.key===' '||e.key==='Enter')&&e.target.closest&&e.target.closest('.kedit'))return;
+  if(V.v==='quiz'&&Q&&!document.querySelector('.mod')){if(Q.wahl===null&&['1','2','3'].includes(e.key)){const b=document.querySelector('[data-a=quizwahl][data-i="'+(+e.key-1)+'"]');if(b)b.click()}else if(Q.wahl!==null&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const b=document.querySelector('[data-a=quizweiter]');if(b)b.click()}return}
   if(V.v!=='lernen'||!L||document.querySelector('.mod'))return;
+  if((e.key===' '||e.key==='Enter')&&e.target.closest&&e.target.closest('.kedit'))return;
   if((e.key===' '||e.key==='Enter')&&!L.auf){e.preventDefault();L.auf=true;render()}
   else if(L.auf&&(e.key==='ArrowLeft'||e.key==='1'))antworten(false);else if(L.auf&&(e.key==='ArrowRight'||e.key==='2'))antworten(true)});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(V.v!=='lernen')render();planeSync(true)}});
